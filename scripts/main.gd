@@ -1,4 +1,66 @@
 extends Node3D
+
+class SteeringWheel extends Control:
+	signal steer_changed(value: float)
+	var dragging := false
+	var start_angle := 0.0
+	var wheel_angle := 0.0
+	var target_angle := 0.0
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(150, 150)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _process(delta: float) -> void:
+		wheel_angle = move_toward(wheel_angle, target_angle, delta * 5.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		var center := size * 0.5
+		var radius := minf(size.x, size.y) * 0.5 - 9.0
+		draw_circle(center, radius, Color(0.035, 0.04, 0.05, 0.92))
+		draw_arc(center, radius, 0.0, TAU, 72, Color(0.72, 0.75, 0.78), 9.0, true)
+		draw_arc(center, radius - 7.0, 0.0, TAU, 72, Color(0.18, 0.2, 0.23), 2.0, true)
+		draw_set_transform(center, wheel_angle)
+		draw_line(Vector2(0, -radius + 8.0), Vector2(0, -13), Color(0.88, 0.9, 0.92), 8.0, true)
+		draw_line(Vector2(0, 13), Vector2(-radius * 0.68, radius * 0.48), Color(0.88, 0.9, 0.92), 8.0, true)
+		draw_line(Vector2(0, 13), Vector2(radius * 0.68, radius * 0.48), Color(0.88, 0.9, 0.92), 8.0, true)
+		draw_set_transform(Vector2.ZERO, 0.0)
+		draw_circle(center, 15.0, Color(0.12, 0.14, 0.17))
+		draw_arc(center, 15.0, 0.0, TAU, 40, Color(0.85, 0.86, 0.88), 3.0, true)
+
+	func _gui_input(event: InputEvent) -> void:
+		var center := size * 0.5
+		if event is InputEventScreenTouch:
+			if event.pressed:
+				_begin_turn(event.position, center)
+			else:
+				_end_turn()
+		elif event is InputEventScreenDrag:
+			if dragging:
+				_update_turn(event.position, center)
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_begin_turn(event.position, center)
+			else:
+				_end_turn()
+		elif event is InputEventMouseMotion and dragging:
+			_update_turn(event.position, center)
+
+	func _begin_turn(pos: Vector2, center: Vector2) -> void:
+		dragging = true
+		start_angle = (pos - center).angle()
+		target_angle = 0.0
+
+	func _update_turn(pos: Vector2, center: Vector2) -> void:
+		var current := (pos - center).angle()
+		target_angle = clampf(wrapf(current - start_angle, -PI, PI), -1.35, 1.35)
+		steer_changed.emit(target_angle / 1.35)
+
+	func _end_turn() -> void:
+		dragging = false
+		target_angle = 0.0
+		steer_changed.emit(0.0)
 var car: CharacterBody3D
 var speed := 0.0
 var steering := 0.0
@@ -146,7 +208,7 @@ var gear_label: Label
 var steering_wheel_mode := true
 var manual_mode := false
 var gear := 1
-var wheel_slider: HSlider
+var steering_wheel: SteeringWheel
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -218,8 +280,8 @@ func _build_ui() -> void:
 	steering_button.pressed.connect(func():
 		steering_wheel_mode = not steering_wheel_mode
 		steering_button.text = "Direksiyon: DOKUNMATİK" if steering_wheel_mode else "Direksiyon: OKLAR"
-		if wheel_slider:
-			wheel_slider.visible = steering_wheel_mode
+		if steering_wheel:
+			steering_wheel.visible = steering_wheel_mode
 		left_button.visible = not steering_wheel_mode
 		right_button.visible = not steering_wheel_mode
 	)
@@ -259,21 +321,16 @@ func _build_ui() -> void:
 	right_button.visible = false
 	layer.add_child(right_button)
 
-	wheel_slider = HSlider.new()
-	wheel_slider.anchor_left = 0.02
-	wheel_slider.anchor_right = 0.42
-	wheel_slider.anchor_top = 1.0
-	wheel_slider.anchor_bottom = 1.0
-	wheel_slider.offset_left = 0
-	wheel_slider.offset_right = 0
-	wheel_slider.offset_top = -88
-	wheel_slider.offset_bottom = -36
-	wheel_slider.min_value = -1.0
-	wheel_slider.max_value = 1.0
-	wheel_slider.step = 0.05
-	wheel_slider.value_changed.connect(func(value: float): steering = value)
-	wheel_slider.visible = true
-	layer.add_child(wheel_slider)
+	steering_wheel = SteeringWheel.new()
+	steering_wheel.anchor_left = 0.02
+	steering_wheel.anchor_top = 1.0
+	steering_wheel.anchor_bottom = 1.0
+	steering_wheel.offset_left = 8
+	steering_wheel.offset_top = -164
+	steering_wheel.offset_right = 158
+	steering_wheel.offset_bottom = -14
+	steering_wheel.steer_changed.connect(func(value: float): steering = value)
+	layer.add_child(steering_wheel)
 
 	var brake_button := Button.new()
 	brake_button.text = "FREN"
