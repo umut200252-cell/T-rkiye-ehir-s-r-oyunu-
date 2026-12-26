@@ -142,27 +142,109 @@ func _build_start_menu() -> void:
 	background.texture = load("res://assets/start_screen.svg") as Texture2D
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_SCALE
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screen.add_child(background)
 
+	# Alt bölümde sinematik, yarı saydam karşılama paneli.
+	var shade := ColorRect.new()
+	shade.anchor_left = 0.0
+	shade.anchor_right = 1.0
+	shade.anchor_top = 0.68
+	shade.anchor_bottom = 1.0
+	shade.color = Color(0.025, 0.035, 0.055, 0.78)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(shade)
+
+	var welcome := Label.new()
+	welcome.text = "ŞEHRİN SENİN. YOL SENİN."
+	welcome.anchor_left = 0.5
+	welcome.anchor_right = 0.5
+	welcome.anchor_top = 0.705
+	welcome.anchor_bottom = 0.705
+	welcome.offset_left = -330
+	welcome.offset_right = 330
+	welcome.offset_top = -2
+	welcome.offset_bottom = 42
+	welcome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	welcome.add_theme_font_size_override("font_size", 30)
+	welcome.add_theme_color_override("font_color", Color(1.0, 0.94, 0.84))
+	welcome.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	welcome.add_theme_constant_override("shadow_offset_x", 2)
+	welcome.add_theme_constant_override("shadow_offset_y", 3)
+	screen.add_child(welcome)
+
+	var description := Label.new()
+	description.text = "İSTANBUL SOKAKLARINDA ÖZGÜRCE SÜRÜŞ KEYFİ"
+	description.anchor_left = 0.5
+	description.anchor_right = 0.5
+	description.anchor_top = 0.765
+	description.anchor_bottom = 0.765
+	description.offset_left = -360
+	description.offset_right = 360
+	description.offset_top = 0
+	description.offset_bottom = 30
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	description.add_theme_font_size_override("font_size", 17)
+	description.add_theme_color_override("font_color", Color(0.78, 0.84, 0.9))
+	screen.add_child(description)
+
 	var start_button := Button.new()
-	start_button.text = "BAŞLA  ▶"
+	start_button.text = "SÜRÜŞE BAŞLA     ▶"
 	start_button.anchor_left = 0.5
 	start_button.anchor_right = 0.5
-	start_button.anchor_top = 0.79
-	start_button.anchor_bottom = 0.79
-	start_button.offset_left = -150
-	start_button.offset_right = 150
-	start_button.offset_top = -38
-	start_button.offset_bottom = 38
-	start_button.add_theme_font_size_override("font_size", 34)
+	start_button.anchor_top = 0.855
+	start_button.anchor_bottom = 0.855
+	start_button.offset_left = -190
+	start_button.offset_right = 190
+	start_button.offset_top = -34
+	start_button.offset_bottom = 34
+	start_button.add_theme_font_size_override("font_size", 25)
 	start_button.add_theme_color_override("font_color", Color.WHITE)
-	start_button.add_theme_color_override("font_hover_color", Color(1.0, 0.86, 0.72))
+	start_button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.88))
+	start_button.add_theme_color_override("font_pressed_color", Color(1.0, 0.85, 0.8))
+	var normal_style := StyleBoxFlat.new()
+	normal_style.bg_color = Color(0.72, 0.055, 0.10, 0.98)
+	normal_style.corner_radius_top_left = 14
+	normal_style.corner_radius_top_right = 14
+	normal_style.corner_radius_bottom_left = 14
+	normal_style.corner_radius_bottom_right = 14
+	normal_style.border_width_left = 2
+	normal_style.border_width_top = 2
+	normal_style.border_width_right = 2
+	normal_style.border_width_bottom = 2
+	normal_style.border_color = Color(1.0, 0.58, 0.48)
+	normal_style.shadow_color = Color(0, 0, 0, 0.45)
+	normal_style.shadow_size = 12
+	normal_style.content_margin_top = 12
+	normal_style.content_margin_bottom = 12
+	var hover_style := normal_style.duplicate() as StyleBoxFlat
+	hover_style.bg_color = Color(0.88, 0.08, 0.13, 1.0)
+	var pressed_style := normal_style.duplicate() as StyleBoxFlat
+	pressed_style.bg_color = Color(0.48, 0.035, 0.07, 1.0)
+	start_button.add_theme_stylebox_override("normal", normal_style)
+	start_button.add_theme_stylebox_override("hover", hover_style)
+	start_button.add_theme_stylebox_override("pressed", pressed_style)
+	start_button.add_theme_stylebox_override("focus", normal_style)
 	start_button.pressed.connect(func():
 		menu_layer.visible = false
 	)
 	screen.add_child(start_button)
+
+	var footer := Label.new()
+	footer.text = "SERBEST SÜRÜŞ  •  TÜRKİYE"
+	footer.anchor_left = 0.5
+	footer.anchor_right = 0.5
+	footer.anchor_top = 0.955
+	footer.anchor_bottom = 0.955
+	footer.offset_left = -220
+	footer.offset_right = 220
+	footer.offset_top = -15
+	footer.offset_bottom = 15
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer.add_theme_font_size_override("font_size", 13)
+	footer.add_theme_color_override("font_color", Color(0.65, 0.72, 0.8, 0.9))
+	screen.add_child(footer)
 
 func _build_world() -> void:
 	var world_env := WorldEnvironment.new()
