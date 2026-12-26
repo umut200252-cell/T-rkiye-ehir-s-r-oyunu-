@@ -68,8 +68,8 @@ func _build_world() -> void:
 	# Sokak lambaları, ana caddelerin kenarlarında.
 	for z in range(-110, 121, 20):
 		for side in [-1, 1]:
-			var pole := _make_box("SokakLambasi", Vector3(float(side) * 10.0, 3.0, float(z)), Vector3(0.18, 6.0, 0.18), Color(0.18, 0.19, 0.2))
-			var lamp := _make_box("Lamba", Vector3(float(side) * 10.0, 6.1, float(z)), Vector3(1.2, 0.18, 0.35), Color(0.95, 0.83, 0.55))
+			_make_box("SokakLambasi", Vector3(float(side) * 10.0, 3.0, float(z)), Vector3(0.18, 6.0, 0.18), Color(0.18, 0.19, 0.2))
+			_make_box("Lamba", Vector3(float(side) * 10.0, 6.1, float(z)), Vector3(1.2, 0.18, 0.35), Color(0.95, 0.83, 0.55))
 
 	# Şehir tabelaları.
 	_make_box("TabelaDiregi", Vector3(-10.5, 2.0, 10), Vector3(0.15, 4, 0.15), Color(0.22, 0.22, 0.22))
