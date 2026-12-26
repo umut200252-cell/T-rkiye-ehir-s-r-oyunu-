@@ -44,15 +44,15 @@ func _build_world() -> void:
 
 	# Yol çizgileri: ana caddelerde kesikli şeritler.
 	for z in range(-115, 121, 10):
-		_make_box("SeritCizgisi", Vector3(0, 0.025, float(z)), Vector3(0.18, 0.03, 4.5), Color(0.95, 0.88, 0.62))
+		_make_box("SeritCizgisi", Vector3(0, 0.025, float(z)), Vector3(0.18, 0.03, 4.5), Color(0.95, 0.88, 0.62), false)
 	for x in range(-95, 101, 10):
-		_make_box("SeritCizgisi", Vector3(float(x), 0.025, 0), Vector3(4.5, 0.03, 0.18), Color(0.95, 0.88, 0.62))
+		_make_box("SeritCizgisi", Vector3(float(x), 0.025, 0), Vector3(4.5, 0.03, 0.18), Color(0.95, 0.88, 0.62), false)
 
 	# Kavşak geçitleri ve yaya çizgileri.
 	for z in range(-80, 121, 40):
 		for x in [-7.0, 7.0]:
 			for stripe in range(5):
-				_make_box("YayaGecidi", Vector3(x, 0.035, float(z + stripe * 1.4 - 3)), Vector3(1.5, 0.035, 0.75), Color(0.9, 0.9, 0.86))
+				_make_box("YayaGecidi", Vector3(x, 0.035, float(z + stripe * 1.4 - 3)), Vector3(1.5, 0.035, 0.75), Color(0.9, 0.9, 0.86), false)
 
 	# Mahalle blokları: apartmanlar, küçük dükkânlar ve bahçeli yapılar.
 	for block_x in range(-2, 3):
@@ -75,7 +75,7 @@ func _build_world() -> void:
 	_make_box("TabelaDiregi", Vector3(-10.5, 2.0, 10), Vector3(0.15, 4, 0.15), Color(0.22, 0.22, 0.22))
 	_make_box("KartalPendikTabela", Vector3(-10.5, 3.5, 10), Vector3(3.8, 1.0, 0.18), Color(0.08, 0.32, 0.18))
 
-func _make_box(label: String, pos: Vector3, size: Vector3, color: Color) -> void:
+func _make_box(label: String, pos: Vector3, size: Vector3, color: Color, solid: bool = true) -> void:
 	var body := StaticBody3D.new()
 	body.name = label
 	body.position = pos
@@ -87,11 +87,12 @@ func _make_box(label: String, pos: Vector3, size: Vector3, color: Color) -> void
 	mat.albedo_color = color
 	mesh.material_override = mat
 	body.add_child(mesh)
-	var shape := CollisionShape3D.new()
-	var box_shape := BoxShape3D.new()
-	box_shape.size = size
-	shape.shape = box_shape
-	body.add_child(shape)
+	if solid:
+		var shape := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = size
+		shape.shape = box_shape
+		body.add_child(shape)
 	add_child(body)
 
 func _build_car() -> void:
