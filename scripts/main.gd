@@ -338,6 +338,7 @@ var settings_panel: PanelContainer
 var gear_label: Label
 var steering_wheel_mode := true
 var manual_mode := false
+var reverse_gear := false
 var gear := 1
 var steering_wheel: SteeringWheel
 var cameras: Array[Camera3D] = []
@@ -611,6 +612,22 @@ func _build_ui() -> void:
 	)
 	layer.add_child(gear_down)
 
+	var reverse_button := Button.new()
+	reverse_button.text = "R"
+	reverse_button.anchor_left = 1.0
+	reverse_button.anchor_right = 1.0
+	reverse_button.anchor_top = 0.0
+	reverse_button.anchor_bottom = 0.0
+	reverse_button.offset_left = -150
+	reverse_button.offset_right = -84
+	reverse_button.offset_top = 184
+	reverse_button.offset_bottom = 234
+	reverse_button.pressed.connect(func():
+		if absf(speed) < 1.0 and (not manual_mode or touch_clutch):
+			reverse_gear = not reverse_gear
+	)
+	layer.add_child(reverse_button)
+
 	var gear_up := Button.new()
 	gear_up.text = "V+"
 	gear_up.anchor_left = 1.0
@@ -676,12 +693,16 @@ func _physics_process(delta: float) -> void:
 		gear = clampi(int(absf(speed) / 9.0) + 1, 1, 5)
 
 	if not touch_handbrake:
-		speed += gas * acceleration * delta
-		speed -= brake * 24.0 * delta
+		if brake > 0.0:
+			# Fren pedalı yalnızca aracı yavaşlatır; geri vitese geçirmez.
+			speed = move_toward(speed, 0.0, 24.0 * delta)
+		elif gas > 0.0:
+			var direction := -1.0 if reverse_gear else 1.0
+			speed += direction * gas * acceleration * delta
+		else:
+			speed = move_toward(speed, 0.0, 1.4 * delta)
 	else:
 		speed = 0.0
-	if gas == 0.0 and brake == 0.0:
-		speed = move_toward(speed, 0.0, 1.4 * delta)
 	speed = clampf(speed, -4.0, max_speed)
 	car.rotation.y -= steering * speed * 0.0018
 	var forward := -car.global_transform.basis.z
@@ -689,4 +710,4 @@ func _physics_process(delta: float) -> void:
 	car.velocity.y = -2.0
 	car.move_and_slide()
 	speed_label.text = str(roundi(absf(speed) * 3.6)) + " km/sa"
-	gear_label.text = "VİTES: " + ("D" if not manual_mode else str(gear))
+	gear_label.text = "VİTES: " + ("R" if reverse_gear else ("D" if not manual_mode else str(gear)))
