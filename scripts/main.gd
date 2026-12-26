@@ -126,6 +126,43 @@ func _ready() -> void:
 	_build_world()
 	_build_car()
 	_build_ui()
+	_build_start_menu()
+
+func _build_start_menu() -> void:
+	var menu_layer := CanvasLayer.new()
+	menu_layer.layer = 10
+	add_child(menu_layer)
+
+	var screen := Control.new()
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.mouse_filter = Control.MOUSE_FILTER_STOP
+	menu_layer.add_child(screen)
+
+	var background := TextureRect.new()
+	background.texture = load("res://assets/start_screen.svg") as Texture2D
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background.stretch_mode = TextureRect.STRETCH_SCALE
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(background)
+
+	var start_button := Button.new()
+	start_button.text = "BAŞLA  ▶"
+	start_button.anchor_left = 0.5
+	start_button.anchor_right = 0.5
+	start_button.anchor_top = 0.79
+	start_button.anchor_bottom = 0.79
+	start_button.offset_left = -150
+	start_button.offset_right = 150
+	start_button.offset_top = -38
+	start_button.offset_bottom = 38
+	start_button.add_theme_font_size_override("font_size", 34)
+	start_button.add_theme_color_override("font_color", Color.WHITE)
+	start_button.add_theme_color_override("font_hover_color", Color(1.0, 0.86, 0.72))
+	start_button.pressed.connect(func():
+		menu_layer.visible = false
+	)
+	screen.add_child(start_button)
 
 func _build_world() -> void:
 	var world_env := WorldEnvironment.new()
