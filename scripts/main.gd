@@ -76,6 +76,10 @@ func _build_world() -> void:
 	_make_box("KartalPendikTabela", Vector3(-10.5, 3.5, 10), Vector3(3.8, 1.0, 0.18), Color(0.08, 0.32, 0.18))
 
 func _make_box(label: String, pos: Vector3, size: Vector3, color: Color, solid: bool = true) -> void:
+	# Görsel yol çizgilerini ve yaya geçidi işaretlerini şimdilik tamamen kaldır.
+	# Böylece görünmez fizik gövdeleri de oluşturulmaz.
+	if not solid:
+		return
 	var body := StaticBody3D.new()
 	body.name = label
 	body.position = pos
