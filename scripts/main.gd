@@ -29,6 +29,8 @@ func _build_world() -> void:
 	sun.light_energy = 1.2
 	add_child(sun)
 
+	_add_safety_ground()
+
 	# Kartal-Pendik esintili ilk oynanabilir şehir bölgesi.
 	# Ana caddeler ve bunları bağlayan ara sokaklar.
 	var road_color := Color(0.12, 0.13, 0.15)
@@ -69,6 +71,18 @@ func _build_world() -> void:
 	# Şehir tabelaları.
 	_make_box("TabelaDiregi", Vector3(-10.5, 2.0, 10), Vector3(0.15, 4, 0.15), Color(0.22, 0.22, 0.22))
 	_make_box("KartalPendikTabela", Vector3(-10.5, 3.5, 10), Vector3(3.8, 1.0, 0.18), Color(0.08, 0.32, 0.18))
+
+func _add_safety_ground() -> void:
+	# Yol parçalarının arasındaki boşlukları kapatan görünmez, kesintisiz zemin.
+	var ground := StaticBody3D.new()
+	ground.name = "GizliGuvenlikZemini"
+	ground.position = Vector3(0, -0.65, 0)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(260, 1.0, 320)
+	collision.shape = shape
+	ground.add_child(collision)
+	add_child(ground)
 
 func _make_box(label: String, pos: Vector3, size: Vector3, color: Color, solid: bool = true) -> void:
 	var body := StaticBody3D.new()
