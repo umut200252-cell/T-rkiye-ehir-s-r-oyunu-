@@ -211,6 +211,8 @@ func _build_ui() -> void:
 		transmission_button.text = "Vites: MANUEL" if manual_mode else "Vites: OTOMATİK"
 	)
 	settings_box.add_child(transmission_button)
+	var left_button: Button
+	var right_button: Button
 	var steering_button := Button.new()
 	steering_button.text = "Direksiyon: OKLAR"
 	steering_button.pressed.connect(func():
@@ -227,7 +229,7 @@ func _build_ui() -> void:
 	close_button.pressed.connect(func(): settings_panel.visible = false)
 	settings_box.add_child(close_button)
 
-	var left_button := Button.new()
+	left_button = Button.new()
 	left_button.text = "◀"
 	left_button.anchor_left = 0.02
 	left_button.anchor_right = 0.02
@@ -242,7 +244,7 @@ func _build_ui() -> void:
 	left_button.visible = false
 	layer.add_child(left_button)
 
-	var right_button := Button.new()
+	right_button = Button.new()
 	right_button.text = "▶"
 	right_button.anchor_left = 0.02
 	right_button.anchor_right = 0.02
