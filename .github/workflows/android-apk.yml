@@ -1,0 +1,22 @@
+name: Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Prepare build folder
+        run: mkdir -p build
+      - name: Export Android APK
+        run: godot --headless --verbose --export-debug "Android" build/turkiye-sehir-surus.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: turkiye-sehir-surus-apk
+          path: build/turkiye-sehir-surus.apk
