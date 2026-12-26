@@ -280,6 +280,40 @@ func _build_car() -> void:
 	wheel_mat.metallic = 0.35
 	cockpit_wheel.material_override = wheel_mat
 	car.add_child(cockpit_wheel)
+	# Sürücü kokpitini gerçek otomobil düzenine yaklaştıran iç donanımlar.
+	# Gösterge yuvası ve iki analog gösterge.
+	_make_cockpit_box(car, "GostergeSiperligi", Vector3(-0.48, 0.91, -0.94), Vector3(0.78, 0.24, 0.22), Color(0.035, 0.042, 0.05))
+	_make_cockpit_gauge(car, "HizGostergesi", Vector3(-0.68, 0.91, -1.065), 0.115)
+	_make_cockpit_gauge(car, "DevirGostergesi", Vector3(-0.40, 0.91, -1.065), 0.115)
+	_make_cockpit_box(car, "OrtaBilgiEkrani", Vector3(0.22, 0.91, -1.055), Vector3(0.34, 0.16, 0.035), Color(0.015, 0.12, 0.16))
+	# Orta konsol, multimedya ekranı, havalandırma ve klima kumandaları.
+	_make_cockpit_box(car, "OrtaKonsol", Vector3(0.34, 0.62, -0.60), Vector3(0.58, 0.56, 0.48), Color(0.055, 0.063, 0.07))
+	_make_cockpit_box(car, "MultimedyaEkrani", Vector3(0.34, 0.79, -0.855), Vector3(0.34, 0.19, 0.035), Color(0.025, 0.16, 0.20))
+	for vent_x in [0.20, 0.48]:
+		_make_cockpit_box(car, "Havalandirma", Vector3(vent_x, 0.65, -0.855), Vector3(0.20, 0.055, 0.025), Color(0.20, 0.22, 0.24))
+	for knob_x in [0.20, 0.34, 0.48]:
+		_make_cockpit_cylinder(car, "KlimaDugmesi", Vector3(knob_x, 0.49, -0.85), 0.035, 0.035, Color(0.32, 0.34, 0.36))
+	# Otomatik vites kolu ve tabanı.
+	_make_cockpit_box(car, "VitesTabani", Vector3(0.34, 0.39, -0.30), Vector3(0.25, 0.12, 0.34), Color(0.025, 0.03, 0.035))
+	_make_cockpit_cylinder(car, "VitesKolu", Vector3(0.34, 0.55, -0.30), 0.025, 0.25, Color(0.13, 0.14, 0.16))
+	_make_cockpit_sphere(car, "VitesTopuzu", Vector3(0.34, 0.69, -0.30), 0.065, Color(0.045, 0.05, 0.055))
+	# Direksiyon kolonunun iki yanında sinyal ve silecek kolları.
+	_make_cockpit_cylinder(car, "SinyalKolu", Vector3(-0.79, 0.91, -0.48), 0.018, 0.34, Color(0.045, 0.05, 0.055))
+	_make_cockpit_cylinder(car, "SilecekKolu", Vector3(-0.14, 0.91, -0.48), 0.018, 0.30, Color(0.045, 0.05, 0.055))
+	_make_cockpit_box(car, "FarKumandaPaneli", Vector3(-0.91, 0.76, -0.72), Vector3(0.16, 0.12, 0.10), Color(0.07, 0.08, 0.085))
+	_make_cockpit_cylinder(car, "FarDugmesi", Vector3(-0.91, 0.77, -0.79), 0.035, 0.025, Color(0.30, 0.32, 0.34))
+	# Dikiz aynası ve iki yan ayna; cam yüzeyleri açık gri-mavi.
+	_make_cockpit_box(car, "DikizAynaAyagi", Vector3(0.0, 1.43, -0.98), Vector3(0.035, 0.20, 0.035), Color(0.06, 0.065, 0.07))
+	_make_cockpit_box(car, "DikizAynasi", Vector3(0.0, 1.52, -0.99), Vector3(0.42, 0.13, 0.055), Color(0.34, 0.43, 0.48))
+	_make_cockpit_box(car, "SolAynaAyagi", Vector3(-0.91, 1.05, -0.60), Vector3(0.22, 0.035, 0.035), Color(0.07, 0.075, 0.08))
+	_make_cockpit_box(car, "SolYanAyna", Vector3(-1.08, 1.08, -0.60), Vector3(0.22, 0.14, 0.10), Color(0.34, 0.43, 0.48))
+	_make_cockpit_box(car, "SagAynaAyagi", Vector3(0.91, 1.05, -0.60), Vector3(0.22, 0.035, 0.035), Color(0.07, 0.075, 0.08))
+	_make_cockpit_box(car, "SagYanAyna", Vector3(1.08, 1.08, -0.60), Vector3(0.22, 0.14, 0.10), Color(0.34, 0.43, 0.48))
+	# Kapı içleri, kolçaklar ve ön koltuklar.
+	_make_cockpit_box(car, "SolKapiIci", Vector3(-0.82, 0.45, -0.05), Vector3(0.12, 0.62, 1.25), Color(0.045, 0.052, 0.06))
+	_make_cockpit_box(car, "SagKapiIci", Vector3(0.82, 0.45, -0.05), Vector3(0.12, 0.62, 1.25), Color(0.045, 0.052, 0.06))
+	_make_cockpit_box(car, "SolKoltuk", Vector3(-0.48, 0.35, 0.78), Vector3(0.62, 0.72, 0.55), Color(0.07, 0.075, 0.08))
+	_make_cockpit_box(car, "SagKoltuk", Vector3(0.48, 0.35, 0.78), Vector3(0.62, 0.72, 0.55), Color(0.07, 0.075, 0.08))
 	var cabin_camera := Camera3D.new()
 	cabin_camera.name = "IcKamera"
 	cabin_camera.position = Vector3(-0.48, 1.12, -0.18)
@@ -308,6 +342,67 @@ var steering_wheel: SteeringWheel
 var cameras: Array[Camera3D] = []
 var camera_mode := 0
 var camera_button: Button
+
+func _make_cockpit_box(parent: Node3D, label: String, pos: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	part.mesh = mesh
+	part.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.48
+	part.material_override = material
+	parent.add_child(part)
+	return part
+
+func _make_cockpit_cylinder(parent: Node3D, label: String, pos: Vector3, radius: float, height: float, color: Color) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = label
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	part.mesh = mesh
+	part.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	part.material_override = material
+	parent.add_child(part)
+	return part
+
+func _make_cockpit_sphere(parent: Node3D, label: String, pos: Vector3, radius: float, color: Color) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = label
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	part.mesh = mesh
+	part.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	part.material_override = material
+	parent.add_child(part)
+	return part
+
+func _make_cockpit_gauge(parent: Node3D, label: String, pos: Vector3, radius: float) -> void:
+	var face := _make_cockpit_cylinder(parent, label, pos, radius, 0.025, Color(0.008, 0.014, 0.02))
+	face.rotation_degrees.x = 90.0
+	var ring := MeshInstance3D.new()
+	ring.name = label + "Cerçeve"
+	var torus := TorusMesh.new()
+	torus.inner_radius = radius * 0.82
+	torus.outer_radius = radius
+	ring.mesh = torus
+	ring.position = pos + Vector3(0, 0, -0.018)
+	ring.rotation_degrees.x = 90.0
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.52, 0.56, 0.60)
+	ring.material_override = metal
+	parent.add_child(ring)
+	var needle := _make_cockpit_box(parent, label + "Ibresi", pos + Vector3(0, 0, -0.035), Vector3(0.012, radius * 1.15, 0.008), Color(0.9, 0.22, 0.12))
+	needle.rotation_degrees.z = -28.0
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
