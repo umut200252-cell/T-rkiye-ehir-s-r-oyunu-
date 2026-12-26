@@ -96,8 +96,16 @@ func _make_box(label: String, pos: Vector3, size: Vector3, color: Color) -> void
 
 func _build_car() -> void:
 	car = CharacterBody3D.new()
-	car.position = Vector3(0, 0.65, 3)
+	car.position = Vector3(0, 0.55, 3)
+	car.floor_snap_length = 0.5
+	car.floor_max_angle = deg_to_rad(50.0)
 	add_child(car)
+	# Fiziksel gövde: araç artık yolun içinden düşmez.
+	var car_collision := CollisionShape3D.new()
+	var car_shape := BoxShape3D.new()
+	car_shape.size = Vector3(1.9, 1.0, 3.8)
+	car_collision.shape = car_shape
+	car.add_child(car_collision)
 	var shell := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.9, 0.65, 3.8)
