@@ -32,15 +32,10 @@ func _build_world() -> void:
 	# Kartal-Pendik esintili ilk oynanabilir şehir bölgesi.
 	# Ana caddeler ve bunları bağlayan ara sokaklar.
 	var road_color := Color(0.12, 0.13, 0.15)
-	var sidewalk_color := Color(0.48, 0.47, 0.43)
 	for z in range(-120, 121, 40):
 		_make_box("AnaCadde", Vector3(0, -0.15, float(z)), Vector3(14, 0.3, 40), road_color)
-		_make_box("Kaldirim", Vector3(-8.2, 0.0, float(z)), Vector3(2.4, 0.35, 40), sidewalk_color)
-		_make_box("Kaldirim", Vector3(8.2, 0.0, float(z)), Vector3(2.4, 0.35, 40), sidewalk_color)
 	for x in range(-100, 101, 40):
 		_make_box("AraSokak", Vector3(float(x), -0.15, 0), Vector3(40, 0.3, 10), road_color)
-		_make_box("Kaldirim", Vector3(float(x), 0.0, -6.2), Vector3(40, 0.35, 2.4), sidewalk_color)
-		_make_box("Kaldirim", Vector3(float(x), 0.0, 6.2), Vector3(40, 0.35, 2.4), sidewalk_color)
 
 	# Yol çizgileri: ana caddelerde kesikli şeritler.
 	for z in range(-115, 121, 10):
@@ -76,10 +71,6 @@ func _build_world() -> void:
 	_make_box("KartalPendikTabela", Vector3(-10.5, 3.5, 10), Vector3(3.8, 1.0, 0.18), Color(0.08, 0.32, 0.18))
 
 func _make_box(label: String, pos: Vector3, size: Vector3, color: Color, solid: bool = true) -> void:
-	# Görsel yol çizgilerini ve yaya geçidi işaretlerini şimdilik tamamen kaldır.
-	# Böylece görünmez fizik gövdeleri de oluşturulmaz.
-	if not solid:
-		return
 	var body := StaticBody3D.new()
 	body.name = label
 	body.position = pos
