@@ -53,7 +53,7 @@ class SteeringWheel extends Control:
 	var target_angle := 0.0
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(150, 150)
+		custom_minimum_size = Vector2(250, 250)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
 	func _process(delta: float) -> void:
@@ -436,8 +436,8 @@ func _build_ui() -> void:
 	steering_wheel.anchor_top = 1.0
 	steering_wheel.anchor_bottom = 1.0
 	steering_wheel.offset_left = 8
-	steering_wheel.offset_top = -204
-	steering_wheel.offset_right = 198
+	steering_wheel.offset_top = -264
+	steering_wheel.offset_right = 258
 	steering_wheel.offset_bottom = -14
 	steering_wheel.steer_changed.connect(func(value: float): steering = value)
 	layer.add_child(steering_wheel)
