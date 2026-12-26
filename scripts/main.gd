@@ -3,6 +3,7 @@ extends Node3D
 class SteeringWheel extends Control:
 	signal steer_changed(value: float)
 	var dragging := false
+	var active_touch := -1
 	var start_angle := 0.0
 	var wheel_angle := 0.0
 	var target_angle := 0.0
@@ -29,23 +30,28 @@ class SteeringWheel extends Control:
 		draw_circle(center, 15.0, Color(0.12, 0.14, 0.17))
 		draw_arc(center, 15.0, 0.0, TAU, 40, Color(0.85, 0.86, 0.88), 3.0, true)
 
-	func _gui_input(event: InputEvent) -> void:
-		var center := size * 0.5
+	func _input(event: InputEvent) -> void:
+		var inverse := get_global_transform_with_canvas().affine_inverse()
 		if event is InputEventScreenTouch:
+			var local_pos: Vector2 = inverse * event.position
 			if event.pressed:
-				_begin_turn(event.position, center)
-			else:
+				if active_touch == -1 and Rect2(Vector2.ZERO, size).has_point(local_pos):
+					active_touch = event.index
+					_begin_turn(local_pos, size * 0.5)
+			elif event.index == active_touch:
+				active_touch = -1
 				_end_turn()
-		elif event is InputEventScreenDrag:
-			if dragging:
-				_update_turn(event.position, center)
+		elif event is InputEventScreenDrag and event.index == active_touch:
+			_update_turn(inverse * event.position, size * 0.5)
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed:
-				_begin_turn(event.position, center)
-			else:
+			var local_pos: Vector2 = inverse * event.position
+			if event.pressed and Rect2(Vector2.ZERO, size).has_point(local_pos):
+				dragging = true
+				_begin_turn(local_pos, size * 0.5)
+			elif not event.pressed and dragging:
 				_end_turn()
 		elif event is InputEventMouseMotion and dragging:
-			_update_turn(event.position, center)
+			_update_turn(inverse * event.position, size * 0.5)
 
 	func _begin_turn(pos: Vector2, center: Vector2) -> void:
 		dragging = true
