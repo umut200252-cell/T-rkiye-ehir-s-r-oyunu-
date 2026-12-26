@@ -143,7 +143,7 @@ func _build_car() -> void:
 
 var settings_panel: PanelContainer
 var gear_label: Label
-var steering_wheel_mode := false
+var steering_wheel_mode := true
 var manual_mode := false
 var gear := 1
 var wheel_slider: HSlider
@@ -208,6 +208,8 @@ func _build_ui() -> void:
 		steering_button.text = "Direksiyon: DOKUNMATİK" if steering_wheel_mode else "Direksiyon: OKLAR"
 		if wheel_slider:
 			wheel_slider.visible = steering_wheel_mode
+		left_button.visible = not steering_wheel_mode
+		right_button.visible = not steering_wheel_mode
 	)
 	settings_box.add_child(steering_button)
 	var close_button := Button.new()
@@ -227,6 +229,7 @@ func _build_ui() -> void:
 	left_button.offset_bottom = -18
 	left_button.button_down.connect(func(): _set_action("left", true))
 	left_button.button_up.connect(func(): _set_action("left", false))
+	left_button.visible = false
 	layer.add_child(left_button)
 
 	var right_button := Button.new()
@@ -241,6 +244,7 @@ func _build_ui() -> void:
 	right_button.offset_bottom = -18
 	right_button.button_down.connect(func(): _set_action("right", true))
 	right_button.button_up.connect(func(): _set_action("right", false))
+	right_button.visible = false
 	layer.add_child(right_button)
 
 	wheel_slider = HSlider.new()
@@ -256,7 +260,7 @@ func _build_ui() -> void:
 	wheel_slider.max_value = 1.0
 	wheel_slider.step = 0.05
 	wheel_slider.value_changed.connect(func(value: float): steering = value)
-	wheel_slider.visible = false
+	wheel_slider.visible = true
 	layer.add_child(wheel_slider)
 
 	var brake_button := Button.new()
