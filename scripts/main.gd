@@ -75,6 +75,7 @@ var touch_left := false
 var touch_right := false
 var touch_gas := false
 var touch_brake := false
+var touch_handbrake := false
 
 func _ready() -> void:
 	_build_world()
@@ -366,6 +367,20 @@ func _build_ui() -> void:
 	gas_button.button_up.connect(func(): _set_action("gas", false))
 	layer.add_child(gas_button)
 
+	var handbrake_button := Button.new()
+	handbrake_button.text = "EL FRENİ"
+	handbrake_button.anchor_left = 1.0
+	handbrake_button.anchor_right = 1.0
+	handbrake_button.anchor_top = 1.0
+	handbrake_button.anchor_bottom = 1.0
+	handbrake_button.offset_left = -94
+	handbrake_button.offset_right = -4
+	handbrake_button.offset_top = -174
+	handbrake_button.offset_bottom = -104
+	handbrake_button.button_down.connect(func(): _set_action("handbrake", true))
+	handbrake_button.button_up.connect(func(): _set_action("handbrake", false))
+	layer.add_child(handbrake_button)
+
 	var gear_down := Button.new()
 	gear_down.text = "V−"
 	gear_down.anchor_left = 1.0
@@ -398,12 +413,20 @@ func _set_action(action: String, pressed: bool) -> void:
 		"right": touch_right = pressed
 		"gas": touch_gas = pressed
 		"brake": touch_brake = pressed
+		"handbrake":
+			touch_handbrake = pressed
+			if pressed:
+				speed = 0.0
 
 func _physics_process(delta: float) -> void:
 	var gas := Input.get_action_strength("ui_accept")
 	var brake := Input.get_action_strength("ui_down")
 	if touch_gas: gas = 1.0
 	if touch_brake: brake = 1.0
+	if touch_handbrake:
+		gas = 0.0
+		brake = 0.0
+		speed = 0.0
 
 	if not steering_wheel_mode:
 		if Input.is_action_pressed("ui_left") or touch_left:
@@ -421,8 +444,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		gear = clampi(int(absf(speed) / 9.0) + 1, 1, 5)
 
-	speed += gas * acceleration * delta
-	speed -= brake * 24.0 * delta
+	if not touch_handbrake:
+		speed += gas * acceleration * delta
+		speed -= brake * 24.0 * delta
+	else:
+		speed = 0.0
 	if gas == 0.0 and brake == 0.0:
 		speed = move_toward(speed, 0.0, 1.4 * delta)
 	speed = clampf(speed, -4.0, max_speed)
