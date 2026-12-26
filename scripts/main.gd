@@ -162,9 +162,19 @@ func _build_ui() -> void:
 	speed_label.text = "0 km/sa"
 	speed_label.add_theme_font_size_override("font_size", 28)
 	info_box.add_child(speed_label)
+	var gear_panel := PanelContainer.new()
+	gear_panel.anchor_left = 1.0
+	gear_panel.anchor_right = 1.0
+	gear_panel.offset_left = -150
+	gear_panel.offset_right = -16
+	gear_panel.offset_top = 76
+	gear_panel.offset_bottom = 122
+	layer.add_child(gear_panel)
 	gear_label = Label.new()
 	gear_label.text = "VİTES: D"
-	info_box.add_child(gear_label)
+	gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gear_label.add_theme_font_size_override("font_size", 20)
+	gear_panel.add_child(gear_label)
 
 	var settings_button := Button.new()
 	settings_button.text = "⚙ AYARLAR"
@@ -295,12 +305,12 @@ func _build_ui() -> void:
 	gear_down.text = "V−"
 	gear_down.anchor_left = 1.0
 	gear_down.anchor_right = 1.0
-	gear_down.anchor_top = 1.0
-	gear_down.anchor_bottom = 1.0
-	gear_down.offset_left = -190
-	gear_down.offset_right = -145
-	gear_down.offset_top = -152
-	gear_down.offset_bottom = -104
+	gear_down.anchor_top = 0.0
+	gear_down.anchor_bottom = 0.0
+	gear_down.offset_left = -150
+	gear_down.offset_right = -84
+	gear_down.offset_top = 128
+	gear_down.offset_bottom = 178
 	gear_down.pressed.connect(func(): gear = maxi(1, gear - 1))
 	layer.add_child(gear_down)
 
@@ -308,12 +318,12 @@ func _build_ui() -> void:
 	gear_up.text = "V+"
 	gear_up.anchor_left = 1.0
 	gear_up.anchor_right = 1.0
-	gear_up.anchor_top = 1.0
-	gear_up.anchor_bottom = 1.0
-	gear_up.offset_left = -94
-	gear_up.offset_right = -49
-	gear_up.offset_top = -152
-	gear_up.offset_bottom = -104
+	gear_up.anchor_top = 0.0
+	gear_up.anchor_bottom = 0.0
+	gear_up.offset_left = -80
+	gear_up.offset_right = -14
+	gear_up.offset_top = 128
+	gear_up.offset_bottom = 178
 	gear_up.pressed.connect(func(): gear = mini(5, gear + 1))
 	layer.add_child(gear_up)
 
