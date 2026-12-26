@@ -295,9 +295,9 @@ func _build_car() -> void:
 	for knob_x in [0.20, 0.34, 0.48]:
 		_make_cockpit_cylinder(car, "KlimaDugmesi", Vector3(knob_x, 0.49, -0.85), 0.035, 0.035, Color(0.32, 0.34, 0.36))
 	# Otomatik vites kolu ve tabanı.
-	_make_cockpit_box(car, "VitesTabani", Vector3(0.34, 0.39, -0.30), Vector3(0.25, 0.12, 0.34), Color(0.025, 0.03, 0.035))
-	_make_cockpit_cylinder(car, "VitesKolu", Vector3(0.34, 0.55, -0.30), 0.025, 0.25, Color(0.13, 0.14, 0.16))
-	_make_cockpit_sphere(car, "VitesTopuzu", Vector3(0.34, 0.69, -0.30), 0.065, Color(0.045, 0.05, 0.055))
+	_make_cockpit_box(car, "VitesTabani", Vector3(0.34, 0.29, -0.30), Vector3(0.25, 0.12, 0.34), Color(0.025, 0.03, 0.035))
+	_make_cockpit_cylinder(car, "VitesKolu", Vector3(0.34, 0.43, -0.30), 0.025, 0.25, Color(0.13, 0.14, 0.16))
+	_make_cockpit_sphere(car, "VitesTopuzu", Vector3(0.34, 0.55, -0.30), 0.065, Color(0.045, 0.05, 0.055))
 	# Direksiyon kolonunun iki yanında sinyal ve silecek kolları.
 	_make_cockpit_cylinder(car, "SinyalKolu", Vector3(-0.79, 0.91, -0.48), 0.018, 0.34, Color(0.045, 0.05, 0.055))
 	_make_cockpit_cylinder(car, "SilecekKolu", Vector3(-0.14, 0.91, -0.48), 0.018, 0.30, Color(0.045, 0.05, 0.055))
@@ -339,6 +339,7 @@ var gear_label: Label
 var steering_wheel_mode := true
 var manual_mode := false
 var reverse_gear := false
+var transmission_position := "D"
 var gear := 1
 var steering_wheel: SteeringWheel
 var cameras: Array[Camera3D] = []
@@ -583,66 +584,40 @@ func _build_ui() -> void:
 	layer.add_child(gas_pedal)
 
 	var handbrake_button := Button.new()
-	handbrake_button.text = "╱  EL FRENİ"
+	handbrake_button.text = "╱"
 	handbrake_button.anchor_left = 1.0
 	handbrake_button.anchor_right = 1.0
 	handbrake_button.anchor_top = 1.0
 	handbrake_button.anchor_bottom = 1.0
 	handbrake_button.offset_left = -112
 	handbrake_button.offset_right = -4
-	handbrake_button.offset_top = -222
-	handbrake_button.offset_bottom = -152
+	handbrake_button.offset_top = -188
+	handbrake_button.offset_bottom = -132
+	handbrake_button.add_theme_font_size_override("font_size", 30)
 	handbrake_button.button_down.connect(func(): _set_action("handbrake", true))
 	handbrake_button.button_up.connect(func(): _set_action("handbrake", false))
 	layer.add_child(handbrake_button)
 
-	var gear_down := Button.new()
-	gear_down.text = "V−"
-	gear_down.anchor_left = 1.0
-	gear_down.anchor_right = 1.0
-	gear_down.anchor_top = 0.0
-	gear_down.anchor_bottom = 0.0
-	gear_down.offset_left = -150
-	gear_down.offset_right = -84
-	gear_down.offset_top = 128
-	gear_down.offset_bottom = 178
-	gear_down.pressed.connect(func():
-		if not manual_mode or touch_clutch:
-			gear = maxi(1, gear - 1)
-	)
-	layer.add_child(gear_down)
-
-	var reverse_button := Button.new()
-	reverse_button.text = "R"
-	reverse_button.anchor_left = 1.0
-	reverse_button.anchor_right = 1.0
-	reverse_button.anchor_top = 0.0
-	reverse_button.anchor_bottom = 0.0
-	reverse_button.offset_left = -150
-	reverse_button.offset_right = -84
-	reverse_button.offset_top = 184
-	reverse_button.offset_bottom = 234
-	reverse_button.pressed.connect(func():
-		if absf(speed) < 1.0 and (not manual_mode or touch_clutch):
-			reverse_gear = not reverse_gear
-	)
-	layer.add_child(reverse_button)
-
-	var gear_up := Button.new()
-	gear_up.text = "V+"
-	gear_up.anchor_left = 1.0
-	gear_up.anchor_right = 1.0
-	gear_up.anchor_top = 0.0
-	gear_up.anchor_bottom = 0.0
-	gear_up.offset_left = -80
-	gear_up.offset_right = -14
-	gear_up.offset_top = 128
-	gear_up.offset_bottom = 178
-	gear_up.pressed.connect(func():
-		if not manual_mode or touch_clutch:
-			gear = mini(5, gear + 1)
-	)
-	layer.add_child(gear_up)
+	var gear_selector := HBoxContainer.new()
+	gear_selector.anchor_left = 0.5
+	gear_selector.anchor_right = 0.5
+	gear_selector.anchor_top = 1.0
+	gear_selector.anchor_bottom = 1.0
+	gear_selector.offset_left = -142
+	gear_selector.offset_right = 142
+	gear_selector.offset_top = -86
+	gear_selector.offset_bottom = -38
+	layer.add_child(gear_selector)
+	for position in ["P", "R", "N", "D"]:
+		var selector_button := Button.new()
+		selector_button.text = position
+		selector_button.custom_minimum_size = Vector2(68, 46)
+		selector_button.pressed.connect(func():
+			if absf(speed) < 1.0:
+				transmission_position = position
+				reverse_gear = position == "R"
+		)
+		gear_selector.add_child(selector_button)
 
 func _cycle_camera() -> void:
 	if cameras.is_empty():
@@ -692,6 +667,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		gear = clampi(int(absf(speed) / 9.0) + 1, 1, 5)
 
+	if not manual_mode and (transmission_position == "P" or transmission_position == "N"):
+		gas = 0.0
 	if not touch_handbrake:
 		if brake > 0.0:
 			# Fren pedalı yalnızca aracı yavaşlatır; geri vitese geçirmez.
@@ -710,4 +687,4 @@ func _physics_process(delta: float) -> void:
 	car.velocity.y = -2.0
 	car.move_and_slide()
 	speed_label.text = str(roundi(absf(speed) * 3.6)) + " km/sa"
-	gear_label.text = "VİTES: " + ("R" if reverse_gear else ("D" if not manual_mode else str(gear)))
+	gear_label.text = "VİTES: " + (transmission_position if not manual_mode else ("R" if reverse_gear else str(gear)))
