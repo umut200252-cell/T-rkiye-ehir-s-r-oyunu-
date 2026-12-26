@@ -354,9 +354,9 @@ func _build_car() -> void:
 	mesh.size = Vector3(1.9, 0.65, 3.8)
 	shell.mesh = mesh
 	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(0.28, 0.31, 0.35)
-	paint.metallic = 0.65
-	paint.roughness = 0.28
+	paint.albedo_color = Color(0.78, 0.035, 0.025)
+	paint.metallic = 0.72
+	paint.roughness = 0.22
 	shell.material_override = paint
 	car.add_child(shell)
 	var cabin := MeshInstance3D.new()
@@ -368,6 +368,54 @@ func _build_car() -> void:
 	cabin.mesh = cabin_mesh
 	cabin.position = Vector3(0, 0.58, -0.15)
 	car.add_child(cabin)
+	# GTI tarzı sportif hatchback dış tasarım detayları.
+	_make_cockpit_box(car, "GTI_Tavan", Vector3(0, 1.02, -0.12), Vector3(1.48, 0.10, 1.42), Color(0.72, 0.025, 0.018))
+	_make_cockpit_box(car, "GTI_OnTampon", Vector3(0, 0.22, -1.94), Vector3(1.88, 0.30, 0.20), Color(0.12, 0.13, 0.14))
+	_make_cockpit_box(car, "GTI_ArkaTampon", Vector3(0, 0.22, 1.94), Vector3(1.88, 0.30, 0.20), Color(0.12, 0.13, 0.14))
+	_make_cockpit_box(car, "GTI_OnIzgara", Vector3(0, 0.48, -1.925), Vector3(1.12, 0.20, 0.035), Color(0.018, 0.022, 0.025))
+	_make_cockpit_box(car, "GTI_AltIzgara", Vector3(0, 0.27, -2.045), Vector3(1.24, 0.10, 0.035), Color(0.025, 0.03, 0.035))
+	_make_cockpit_box(car, "GTI_OnLip", Vector3(0, 0.105, -2.02), Vector3(1.82, 0.055, 0.22), Color(0.025, 0.028, 0.032))
+	for side in [-1.0, 1.0]:
+		_make_cockpit_box(car, "GTI_OnFar", Vector3(side * 0.68, 0.61, -1.94), Vector3(0.42, 0.17, 0.045), Color(0.82, 0.91, 1.0))
+		_make_cockpit_box(car, "GTI_SisFari", Vector3(side * 0.70, 0.30, -2.045), Vector3(0.22, 0.07, 0.025), Color(0.95, 0.78, 0.42))
+		_make_cockpit_box(car, "GTI_Stop", Vector3(side * 0.69, 0.61, 1.94), Vector3(0.42, 0.20, 0.05), Color(0.72, 0.012, 0.018))
+		_make_cockpit_box(car, "GTI_YanCam", Vector3(side * 0.785, 0.76, -0.12), Vector3(0.025, 0.38, 1.15), Color(0.055, 0.12, 0.16))
+		_make_cockpit_box(car, "GTI_YanEtek", Vector3(side * 0.94, 0.20, 0.05), Vector3(0.10, 0.12, 2.45), Color(0.10, 0.11, 0.12))
+		_make_cockpit_box(car, "GTI_Ayna", Vector3(side * 0.94, 0.91, -0.72), Vector3(0.18, 0.12, 0.25), Color(0.72, 0.025, 0.018))
+		# Dört sportif lastik ve metalik jant yüzleri.
+		for axle_z in [-1.22, 1.22]:
+			var tire := MeshInstance3D.new()
+			tire.name = "GTI_PerformansLastigi"
+			var tire_mesh := CylinderMesh.new()
+			tire_mesh.top_radius = 0.39
+			tire_mesh.bottom_radius = 0.39
+			tire_mesh.height = 0.22
+			tire.mesh = tire_mesh
+			tire.position = Vector3(side * 0.98, 0.30, axle_z)
+			tire.rotation_degrees.z = 90
+			var tire_mat := StandardMaterial3D.new()
+			tire_mat.albedo_color = Color(0.018, 0.02, 0.022)
+			tire_mat.roughness = 0.92
+			tire.material_override = tire_mat
+			car.add_child(tire)
+			var rim := MeshInstance3D.new()
+			var rim_mesh := CylinderMesh.new()
+			rim_mesh.top_radius = 0.245
+			rim_mesh.bottom_radius = 0.245
+			rim_mesh.height = 0.235
+			rim.mesh = rim_mesh
+			rim.position = Vector3(side * 1.105, 0.30, axle_z)
+			rim.rotation_degrees.z = 90
+			var rim_mat := StandardMaterial3D.new()
+			rim_mat.albedo_color = Color(0.58, 0.61, 0.65)
+			rim_mat.metallic = 0.88
+			rim_mat.roughness = 0.24
+			rim.material_override = rim_mat
+			car.add_child(rim)
+		_make_cockpit_box(car, "GTI_KapiKolu", Vector3(side * 0.91, 0.70, 0.35), Vector3(0.035, 0.045, 0.22), Color(0.62, 0.64, 0.66))
+	_make_cockpit_box(car, "GTI_ArkaSpoiler", Vector3(0, 1.04, 1.60), Vector3(1.35, 0.07, 0.25), Color(0.08, 0.085, 0.09))
+	_make_cockpit_box(car, "GTI_CiftEgzozSol", Vector3(-0.55, 0.17, 2.02), Vector3(0.18, 0.12, 0.08), Color(0.52, 0.55, 0.58))
+	_make_cockpit_box(car, "GTI_CiftEgzozSag", Vector3(0.55, 0.17, 2.02), Vector3(0.18, 0.12, 0.08), Color(0.52, 0.55, 0.58))
 	# Sürücü kokpiti: gösterge paneli, ön konsol ve gerçekçi direksiyon.
 	var dashboard := MeshInstance3D.new()
 	var dash_mesh := BoxMesh.new()
