@@ -23,20 +23,57 @@ func _build_world() -> void:
 	env.ambient_light_energy = 0.8
 	world_env.environment = env
 	add_child(world_env)
+
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -28, 0)
 	sun.light_energy = 1.2
 	add_child(sun)
-	_make_box("Road", Vector3(0, -0.15, -35), Vector3(12, 0.3, 120), Color(0.12, 0.13, 0.15))
-	for side in [-1, 1]:
-		_make_box("Sidewalk", Vector3(side * 7.2, 0.0, -35), Vector3(2.2, 0.35, 120), Color(0.42, 0.42, 0.4))
-	for z in range(-90, 25, 10):
-		_make_box("LaneMark", Vector3(0, 0.02, z), Vector3(0.18, 0.025, 4), Color(0.92, 0.88, 0.68))
-	for i in range(12):
-		var z := -i * 9.0
+
+	# Kartal-Pendik esintili ilk oynanabilir şehir bölgesi.
+	# Ana caddeler ve bunları bağlayan ara sokaklar.
+	var road_color := Color(0.12, 0.13, 0.15)
+	var sidewalk_color := Color(0.48, 0.47, 0.43)
+	for z in range(-120, 121, 40):
+		_make_box("AnaCadde", Vector3(0, -0.15, float(z)), Vector3(14, 0.3, 40), road_color)
+		_make_box("Kaldirim", Vector3(-8.2, 0.0, float(z)), Vector3(2.4, 0.35, 40), sidewalk_color)
+		_make_box("Kaldirim", Vector3(8.2, 0.0, float(z)), Vector3(2.4, 0.35, 40), sidewalk_color)
+	for x in range(-100, 101, 40):
+		_make_box("AraSokak", Vector3(float(x), -0.15, 0), Vector3(40, 0.3, 10), road_color)
+		_make_box("Kaldirim", Vector3(float(x), 0.0, -6.2), Vector3(40, 0.35, 2.4), sidewalk_color)
+		_make_box("Kaldirim", Vector3(float(x), 0.0, 6.2), Vector3(40, 0.35, 2.4), sidewalk_color)
+
+	# Yol çizgileri: ana caddelerde kesikli şeritler.
+	for z in range(-115, 121, 10):
+		_make_box("SeritCizgisi", Vector3(0, 0.025, float(z)), Vector3(0.18, 0.03, 4.5), Color(0.95, 0.88, 0.62))
+	for x in range(-95, 101, 10):
+		_make_box("SeritCizgisi", Vector3(float(x), 0.025, 0), Vector3(4.5, 0.03, 0.18), Color(0.95, 0.88, 0.62))
+
+	# Kavşak geçitleri ve yaya çizgileri.
+	for z in range(-80, 121, 40):
+		for x in [-7.0, 7.0]:
+			for stripe in range(5):
+				_make_box("YayaGecidi", Vector3(x, 0.035, float(z + stripe * 1.4 - 3)), Vector3(1.5, 0.035, 0.75), Color(0.9, 0.9, 0.86))
+
+	# Mahalle blokları: apartmanlar, küçük dükkânlar ve bahçeli yapılar.
+	for block_x in range(-2, 3):
+		for block_z in range(-3, 4):
+			var bx := float(block_x * 40 + 20)
+			var bz := float(block_z * 40 + 20)
+			for side in [-1, 1]:
+				var height := 7.0 + float(abs(block_x * 3 + block_z * 5 + int(side)) % 5) * 2.0
+				var building_color := Color(0.62, 0.55, 0.44) if (block_x + block_z) % 2 == 0 else Color(0.48, 0.55, 0.59)
+				_make_box("Apartman", Vector3(bx + float(side) * 10.5, height * 0.5, bz), Vector3(9, height, 13), building_color)
+			_make_box("Dukkan", Vector3(bx, 2.0, bz + 11.0), Vector3(12, 4, 5), Color(0.55, 0.38, 0.25))
+
+	# Sokak lambaları, ana caddelerin kenarlarında.
+	for z in range(-110, 121, 20):
 		for side in [-1, 1]:
-			var h := 5.0 + float((i * 7) % 9)
-			_make_box("Building", Vector3(side * (11.0 + float(i % 3) * 2.0), h * 0.5 - 0.1, z - 8), Vector3(5.0, h, 6.0), Color(0.34 + float(i % 3) * 0.04, 0.36, 0.39))
+			var pole := _make_box("SokakLambasi", Vector3(float(side) * 10.0, 3.0, float(z)), Vector3(0.18, 6.0, 0.18), Color(0.18, 0.19, 0.2))
+			var lamp := _make_box("Lamba", Vector3(float(side) * 10.0, 6.1, float(z)), Vector3(1.2, 0.18, 0.35), Color(0.95, 0.83, 0.55))
+
+	# Şehir tabelaları.
+	_make_box("TabelaDiregi", Vector3(-10.5, 2.0, 10), Vector3(0.15, 4, 0.15), Color(0.22, 0.22, 0.22))
+	_make_box("KartalPendikTabela", Vector3(-10.5, 3.5, 10), Vector3(3.8, 1.0, 0.18), Color(0.08, 0.32, 0.18))
 
 func _make_box(label: String, pos: Vector3, size: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()
