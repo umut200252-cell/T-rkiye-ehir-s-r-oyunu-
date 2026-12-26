@@ -119,6 +119,7 @@ var touch_left := false
 var touch_right := false
 var touch_gas := false
 var touch_brake := false
+var touch_clutch := false
 var touch_handbrake := false
 
 func _ready() -> void:
@@ -471,11 +472,14 @@ func _build_ui() -> void:
 	settings_title.text = "SÜRÜŞ AYARLARI"
 	settings_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	settings_box.add_child(settings_title)
+	var clutch_pedal: PedalControl
 	var transmission_button := Button.new()
 	transmission_button.text = "Vites: OTOMATİK"
 	transmission_button.pressed.connect(func():
 		manual_mode = not manual_mode
 		transmission_button.text = "Vites: MANUEL" if manual_mode else "Vites: OTOMATİK"
+		if clutch_pedal:
+			clutch_pedal.visible = manual_mode
 	)
 	settings_box.add_child(transmission_button)
 	var left_button: Button
@@ -537,6 +541,20 @@ func _build_ui() -> void:
 	steering_wheel.steer_changed.connect(func(value: float): steering = value)
 	layer.add_child(steering_wheel)
 
+	clutch_pedal = PedalControl.new()
+	clutch_pedal.pedal_label = "DEBR."
+	clutch_pedal.anchor_left = 1.0
+	clutch_pedal.anchor_right = 1.0
+	clutch_pedal.anchor_top = 1.0
+	clutch_pedal.anchor_bottom = 1.0
+	clutch_pedal.offset_left = -310
+	clutch_pedal.offset_right = -212
+	clutch_pedal.offset_top = -132
+	clutch_pedal.offset_bottom = -8
+	clutch_pedal.pressed_changed.connect(func(value: bool): _set_action("clutch", value))
+	clutch_pedal.visible = manual_mode
+	layer.add_child(clutch_pedal)
+
 	var brake_pedal := PedalControl.new()
 	brake_pedal.pedal_label = "FREN"
 	brake_pedal.anchor_left = 1.0
@@ -564,15 +582,15 @@ func _build_ui() -> void:
 	layer.add_child(gas_pedal)
 
 	var handbrake_button := Button.new()
-	handbrake_button.text = "EL FRENİ"
+	handbrake_button.text = "╱  EL FRENİ"
 	handbrake_button.anchor_left = 1.0
 	handbrake_button.anchor_right = 1.0
 	handbrake_button.anchor_top = 1.0
 	handbrake_button.anchor_bottom = 1.0
-	handbrake_button.offset_left = -94
+	handbrake_button.offset_left = -112
 	handbrake_button.offset_right = -4
-	handbrake_button.offset_top = -174
-	handbrake_button.offset_bottom = -104
+	handbrake_button.offset_top = -222
+	handbrake_button.offset_bottom = -152
 	handbrake_button.button_down.connect(func(): _set_action("handbrake", true))
 	handbrake_button.button_up.connect(func(): _set_action("handbrake", false))
 	layer.add_child(handbrake_button)
@@ -587,7 +605,10 @@ func _build_ui() -> void:
 	gear_down.offset_right = -84
 	gear_down.offset_top = 128
 	gear_down.offset_bottom = 178
-	gear_down.pressed.connect(func(): gear = maxi(1, gear - 1))
+	gear_down.pressed.connect(func():
+		if not manual_mode or touch_clutch:
+			gear = maxi(1, gear - 1)
+	)
 	layer.add_child(gear_down)
 
 	var gear_up := Button.new()
@@ -600,7 +621,10 @@ func _build_ui() -> void:
 	gear_up.offset_right = -14
 	gear_up.offset_top = 128
 	gear_up.offset_bottom = 178
-	gear_up.pressed.connect(func(): gear = mini(5, gear + 1))
+	gear_up.pressed.connect(func():
+		if not manual_mode or touch_clutch:
+			gear = mini(5, gear + 1)
+	)
 	layer.add_child(gear_up)
 
 func _cycle_camera() -> void:
@@ -617,6 +641,7 @@ func _set_action(action: String, pressed: bool) -> void:
 		"right": touch_right = pressed
 		"gas": touch_gas = pressed
 		"brake": touch_brake = pressed
+		"clutch": touch_clutch = pressed
 		"handbrake":
 			touch_handbrake = pressed
 			if pressed:
@@ -627,6 +652,8 @@ func _physics_process(delta: float) -> void:
 	var brake := Input.get_action_strength("ui_down")
 	if touch_gas: gas = 1.0
 	if touch_brake: brake = 1.0
+	if manual_mode and touch_clutch:
+		gas = 0.0
 	if touch_handbrake:
 		gas = 0.0
 		brake = 0.0
