@@ -141,42 +141,177 @@ func _build_car() -> void:
 	camera.current = true
 	car.add_child(camera)
 
+var settings_panel: PanelContainer
+var gear_label: Label
+var steering_wheel_mode := false
+var manual_mode := false
+var gear := 1
+var wheel_slider: HSlider
+
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var panel := PanelContainer.new()
-	panel.position = Vector2(18, 16)
-	panel.custom_minimum_size = Vector2(300, 82)
-	layer.add_child(panel)
-	var vbox := VBoxContainer.new()
-	panel.add_child(vbox)
+
+	var info_panel := PanelContainer.new()
+	info_panel.position = Vector2(16, 14)
+	info_panel.custom_minimum_size = Vector2(230, 78)
+	layer.add_child(info_panel)
+	var info_box := VBoxContainer.new()
+	info_panel.add_child(info_box)
 	speed_label = Label.new()
 	speed_label.text = "0 km/sa"
-	speed_label.add_theme_font_size_override("font_size", 30)
-	vbox.add_child(speed_label)
-	var info := Label.new()
-	info.text = "İSTANBUL • SÜRÜŞ PROTOTİPİ"
-	vbox.add_child(info)
-	var controls := HBoxContainer.new()
-	controls.anchor_left = 0.5
-	controls.anchor_top = 1.0
-	controls.anchor_right = 0.5
-	controls.anchor_bottom = 1.0
-	controls.position = Vector2(-250, -95)
-	controls.add_theme_constant_override("separation", 16)
-	layer.add_child(controls)
-	_add_hold_button(controls, "◀", "left")
-	_add_hold_button(controls, "▶", "right")
-	_add_hold_button(controls, "FREN", "brake")
-	_add_hold_button(controls, "GAZ", "gas")
+	speed_label.add_theme_font_size_override("font_size", 28)
+	info_box.add_child(speed_label)
+	gear_label = Label.new()
+	gear_label.text = "VİTES: D"
+	info_box.add_child(gear_label)
 
-func _add_hold_button(parent: Control, caption: String, action: String) -> void:
-	var button := Button.new()
-	button.text = caption
-	button.custom_minimum_size = Vector2(105, 62)
-	button.button_down.connect(func(): _set_action(action, true))
-	button.button_up.connect(func(): _set_action(action, false))
-	parent.add_child(button)
+	var settings_button := Button.new()
+	settings_button.text = "⚙ AYARLAR"
+	settings_button.anchor_left = 1.0
+	settings_button.anchor_right = 1.0
+	settings_button.offset_left = -142
+	settings_button.offset_right = -16
+	settings_button.offset_top = 16
+	settings_button.offset_bottom = 66
+	settings_button.pressed.connect(func(): settings_panel.visible = not settings_panel.visible)
+	layer.add_child(settings_button)
+
+	settings_panel = PanelContainer.new()
+	settings_panel.anchor_left = 0.5
+	settings_panel.anchor_right = 0.5
+	settings_panel.anchor_top = 0.5
+	settings_panel.anchor_bottom = 0.5
+	settings_panel.offset_left = -165
+	settings_panel.offset_right = 165
+	settings_panel.offset_top = -125
+	settings_panel.offset_bottom = 125
+	settings_panel.visible = false
+	layer.add_child(settings_panel)
+	var settings_box := VBoxContainer.new()
+	settings_panel.add_child(settings_box)
+	var settings_title := Label.new()
+	settings_title.text = "SÜRÜŞ AYARLARI"
+	settings_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	settings_box.add_child(settings_title)
+	var transmission_button := Button.new()
+	transmission_button.text = "Vites: OTOMATİK"
+	transmission_button.pressed.connect(func():
+		manual_mode = not manual_mode
+		transmission_button.text = "Vites: MANUEL" if manual_mode else "Vites: OTOMATİK"
+	)
+	settings_box.add_child(transmission_button)
+	var steering_button := Button.new()
+	steering_button.text = "Direksiyon: OKLAR"
+	steering_button.pressed.connect(func():
+		steering_wheel_mode = not steering_wheel_mode
+		steering_button.text = "Direksiyon: DOKUNMATİK" if steering_wheel_mode else "Direksiyon: OKLAR"
+		if wheel_slider:
+			wheel_slider.visible = steering_wheel_mode
+	)
+	settings_box.add_child(steering_button)
+	var close_button := Button.new()
+	close_button.text = "KAPAT"
+	close_button.pressed.connect(func(): settings_panel.visible = false)
+	settings_box.add_child(close_button)
+
+	var left_button := Button.new()
+	left_button.text = "◀"
+	left_button.anchor_left = 0.02
+	left_button.anchor_right = 0.02
+	left_button.anchor_top = 1.0
+	left_button.anchor_bottom = 1.0
+	left_button.offset_left = 0
+	left_button.offset_right = 82
+	left_button.offset_top = -94
+	left_button.offset_bottom = -18
+	left_button.button_down.connect(func(): _set_action("left", true))
+	left_button.button_up.connect(func(): _set_action("left", false))
+	layer.add_child(left_button)
+
+	var right_button := Button.new()
+	right_button.text = "▶"
+	right_button.anchor_left = 0.02
+	right_button.anchor_right = 0.02
+	right_button.anchor_top = 1.0
+	right_button.anchor_bottom = 1.0
+	right_button.offset_left = 88
+	right_button.offset_right = 170
+	right_button.offset_top = -94
+	right_button.offset_bottom = -18
+	right_button.button_down.connect(func(): _set_action("right", true))
+	right_button.button_up.connect(func(): _set_action("right", false))
+	layer.add_child(right_button)
+
+	wheel_slider = HSlider.new()
+	wheel_slider.anchor_left = 0.02
+	wheel_slider.anchor_right = 0.42
+	wheel_slider.anchor_top = 1.0
+	wheel_slider.anchor_bottom = 1.0
+	wheel_slider.offset_left = 0
+	wheel_slider.offset_right = 0
+	wheel_slider.offset_top = -88
+	wheel_slider.offset_bottom = -36
+	wheel_slider.min_value = -1.0
+	wheel_slider.max_value = 1.0
+	wheel_slider.step = 0.05
+	wheel_slider.value_changed.connect(func(value: float): steering = value)
+	wheel_slider.visible = false
+	layer.add_child(wheel_slider)
+
+	var brake_button := Button.new()
+	brake_button.text = "FREN"
+	brake_button.anchor_left = 1.0
+	brake_button.anchor_right = 1.0
+	brake_button.anchor_top = 1.0
+	brake_button.anchor_bottom = 1.0
+	brake_button.offset_left = -190
+	brake_button.offset_right = -100
+	brake_button.offset_top = -94
+	brake_button.offset_bottom = -18
+	brake_button.button_down.connect(func(): _set_action("brake", true))
+	brake_button.button_up.connect(func(): _set_action("brake", false))
+	layer.add_child(brake_button)
+
+	var gas_button := Button.new()
+	gas_button.text = "GAZ"
+	gas_button.anchor_left = 1.0
+	gas_button.anchor_right = 1.0
+	gas_button.anchor_top = 1.0
+	gas_button.anchor_bottom = 1.0
+	gas_button.offset_left = -94
+	gas_button.offset_right = -4
+	gas_button.offset_top = -94
+	gas_button.offset_bottom = -18
+	gas_button.button_down.connect(func(): _set_action("gas", true))
+	gas_button.button_up.connect(func(): _set_action("gas", false))
+	layer.add_child(gas_button)
+
+	var gear_down := Button.new()
+	gear_down.text = "V−"
+	gear_down.anchor_left = 1.0
+	gear_down.anchor_right = 1.0
+	gear_down.anchor_top = 1.0
+	gear_down.anchor_bottom = 1.0
+	gear_down.offset_left = -190
+	gear_down.offset_right = -145
+	gear_down.offset_top = -152
+	gear_down.offset_bottom = -104
+	gear_down.pressed.connect(func(): gear = maxi(1, gear - 1))
+	layer.add_child(gear_down)
+
+	var gear_up := Button.new()
+	gear_up.text = "V+"
+	gear_up.anchor_left = 1.0
+	gear_up.anchor_right = 1.0
+	gear_up.anchor_top = 1.0
+	gear_up.anchor_bottom = 1.0
+	gear_up.offset_left = -94
+	gear_up.offset_right = -49
+	gear_up.offset_top = -152
+	gear_up.offset_bottom = -104
+	gear_up.pressed.connect(func(): gear = mini(5, gear + 1))
+	layer.add_child(gear_up)
 
 func _set_action(action: String, pressed: bool) -> void:
 	match action:
@@ -190,20 +325,32 @@ func _physics_process(delta: float) -> void:
 	var brake := Input.get_action_strength("ui_down")
 	if touch_gas: gas = 1.0
 	if touch_brake: brake = 1.0
-	if Input.is_action_pressed("ui_left") or touch_left:
-		steering = move_toward(steering, -1.0, delta * 2.5)
-	elif Input.is_action_pressed("ui_right") or touch_right:
-		steering = move_toward(steering, 1.0, delta * 2.5)
+
+	if not steering_wheel_mode:
+		if Input.is_action_pressed("ui_left") or touch_left:
+			steering = move_toward(steering, -1.0, delta * 2.5)
+		elif Input.is_action_pressed("ui_right") or touch_right:
+			steering = move_toward(steering, 1.0, delta * 2.5)
+		else:
+			steering = move_toward(steering, 0.0, delta * 3.0)
+
+	var acceleration := 13.0
+	var max_speed := 42.0
+	if manual_mode:
+		acceleration = 8.0 + float(gear) * 1.8
+		max_speed = 12.0 + float(gear) * 7.0
 	else:
-		steering = move_toward(steering, 0.0, delta * 3.0)
-	speed += gas * 13.0 * delta
+		gear = clampi(int(absf(speed) / 9.0) + 1, 1, 5)
+
+	speed += gas * acceleration * delta
 	speed -= brake * 24.0 * delta
 	if gas == 0.0 and brake == 0.0:
 		speed = move_toward(speed, 0.0, 1.4 * delta)
-	speed = clampf(speed, -4.0, 42.0)
+	speed = clampf(speed, -4.0, max_speed)
 	car.rotation.y -= steering * speed * 0.0018
 	var forward := -car.global_transform.basis.z
 	car.velocity = forward * speed
 	car.velocity.y = -2.0
 	car.move_and_slide()
 	speed_label.text = str(roundi(absf(speed) * 3.6)) + " km/sa"
+	gear_label.text = "VİTES: " + ("D" if not manual_mode else str(gear))
