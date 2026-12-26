@@ -1,5 +1,49 @@
 extends Node3D
 
+class PedalControl extends Control:
+	signal pressed_changed(value: bool)
+	var pedal_label := "GAZ"
+	var active_touch := -1
+	var mouse_down := false
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(92, 118)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var points := PackedVector2Array([
+			Vector2(w * 0.22, 5), Vector2(w * 0.78, 5),
+			Vector2(w * 0.96, h - 8), Vector2(w * 0.04, h - 8)
+		])
+		draw_colored_polygon(points, Color(0.10, 0.12, 0.15, 0.94))
+		draw_polyline(PackedVector2Array([points[0], points[1], points[2], points[3], points[0]]), Color(0.72, 0.76, 0.8), 3.0, true)
+		for i in range(4):
+			var y := h * 0.30 + float(i) * h * 0.13
+			draw_line(Vector2(w * 0.25, y), Vector2(w * 0.75, y), Color(0.48, 0.52, 0.57), 4.0, true)
+		draw_string(ThemeDB.fallback_font, Vector2(w * 0.5 - 18, h - 17), pedal_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+
+	func _input(event: InputEvent) -> void:
+		var inv := get_global_transform_with_canvas().affine_inverse()
+		if event is InputEventScreenTouch:
+			var p: Vector2 = inv * event.position
+			if event.pressed and active_touch == -1 and Rect2(Vector2.ZERO, size).has_point(p):
+				active_touch = event.index
+				pressed_changed.emit(true)
+			elif not event.pressed and event.index == active_touch:
+				active_touch = -1
+				pressed_changed.emit(false)
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			var p: Vector2 = inv * event.position
+			if event.pressed and Rect2(Vector2.ZERO, size).has_point(p):
+				mouse_down = true
+				pressed_changed.emit(true)
+			elif not event.pressed and mouse_down:
+				mouse_down = false
+				pressed_changed.emit(false)
+
+
 class SteeringWheel extends Control:
 	signal steer_changed(value: float)
 	var dragging := false
@@ -204,11 +248,56 @@ func _build_car() -> void:
 	cabin.mesh = cabin_mesh
 	cabin.position = Vector3(0, 0.58, -0.15)
 	car.add_child(cabin)
-	var camera := Camera3D.new()
-	camera.position = Vector3(0, 4.2, 8.5)
-	camera.rotation_degrees = Vector3(-17, 0, 0)
-	camera.current = true
-	car.add_child(camera)
+	# Sürücü kokpiti: gösterge paneli, ön konsol ve gerçekçi direksiyon.
+	var dashboard := MeshInstance3D.new()
+	var dash_mesh := BoxMesh.new()
+	dash_mesh.size = Vector3(1.72, 0.22, 0.48)
+	dashboard.mesh = dash_mesh
+	dashboard.position = Vector3(0, 0.67, -0.82)
+	var dash_mat := StandardMaterial3D.new()
+	dash_mat.albedo_color = Color(0.055, 0.065, 0.075)
+	dash_mat.roughness = 0.72
+	dashboard.material_override = dash_mat
+	car.add_child(dashboard)
+	var instrument := MeshInstance3D.new()
+	var instrument_mesh := BoxMesh.new()
+	instrument_mesh.size = Vector3(0.62, 0.19, 0.12)
+	instrument.mesh = instrument_mesh
+	instrument.position = Vector3(-0.48, 0.83, -0.91)
+	var instrument_mat := StandardMaterial3D.new()
+	instrument_mat.albedo_color = Color(0.015, 0.025, 0.035)
+	instrument.material_override = instrument_mat
+	car.add_child(instrument)
+	var wheel_mesh := TorusMesh.new()
+	wheel_mesh.inner_radius = 0.30
+	wheel_mesh.outer_radius = 0.38
+	var cockpit_wheel := MeshInstance3D.new()
+	cockpit_wheel.mesh = wheel_mesh
+	cockpit_wheel.position = Vector3(-0.48, 0.91, -0.48)
+	cockpit_wheel.rotation_degrees.x = 90
+	var wheel_mat := StandardMaterial3D.new()
+	wheel_mat.albedo_color = Color(0.025, 0.03, 0.035)
+	wheel_mat.metallic = 0.35
+	cockpit_wheel.material_override = wheel_mat
+	car.add_child(cockpit_wheel)
+	var cabin_camera := Camera3D.new()
+	cabin_camera.name = "IcKamera"
+	cabin_camera.position = Vector3(-0.48, 1.12, -0.18)
+	cabin_camera.rotation_degrees = Vector3(-2, 0, 0)
+	car.add_child(cabin_camera)
+	var outside_camera := Camera3D.new()
+	outside_camera.name = "DisKamera"
+	outside_camera.position = Vector3(4.8, 3.2, 6.2)
+	outside_camera.rotation_degrees = Vector3(-16, -34, 0)
+	car.add_child(outside_camera)
+	var rear_camera := Camera3D.new()
+	rear_camera.name = "ArkaKamera"
+	rear_camera.position = Vector3(0, 4.2, 8.5)
+	rear_camera.rotation_degrees = Vector3(-17, 0, 0)
+	car.add_child(rear_camera)
+	cabin_camera.current = true
+	camera_mode = 0
+	cameras = [cabin_camera, outside_camera, rear_camera]
 
 var settings_panel: PanelContainer
 var gear_label: Label
@@ -216,6 +305,9 @@ var steering_wheel_mode := true
 var manual_mode := false
 var gear := 1
 var steering_wheel: SteeringWheel
+var cameras: Array[Camera3D] = []
+var camera_mode := 0
+var camera_button: Button
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -255,6 +347,17 @@ func _build_ui() -> void:
 	settings_button.offset_bottom = 66
 	settings_button.pressed.connect(func(): settings_panel.visible = not settings_panel.visible)
 	layer.add_child(settings_button)
+
+	camera_button = Button.new()
+	camera_button.text = "KAMERA: İÇ"
+	camera_button.anchor_left = 1.0
+	camera_button.anchor_right = 1.0
+	camera_button.offset_left = -142
+	camera_button.offset_right = -16
+	camera_button.offset_top = 184
+	camera_button.offset_bottom = 232
+	camera_button.pressed.connect(_cycle_camera)
+	layer.add_child(camera_button)
 
 	settings_panel = PanelContainer.new()
 	settings_panel.anchor_left = 0.5
@@ -333,39 +436,37 @@ func _build_ui() -> void:
 	steering_wheel.anchor_top = 1.0
 	steering_wheel.anchor_bottom = 1.0
 	steering_wheel.offset_left = 8
-	steering_wheel.offset_top = -164
-	steering_wheel.offset_right = 158
+	steering_wheel.offset_top = -204
+	steering_wheel.offset_right = 198
 	steering_wheel.offset_bottom = -14
 	steering_wheel.steer_changed.connect(func(value: float): steering = value)
 	layer.add_child(steering_wheel)
 
-	var brake_button := Button.new()
-	brake_button.text = "FREN"
-	brake_button.anchor_left = 1.0
-	brake_button.anchor_right = 1.0
-	brake_button.anchor_top = 1.0
-	brake_button.anchor_bottom = 1.0
-	brake_button.offset_left = -190
-	brake_button.offset_right = -100
-	brake_button.offset_top = -94
-	brake_button.offset_bottom = -18
-	brake_button.button_down.connect(func(): _set_action("brake", true))
-	brake_button.button_up.connect(func(): _set_action("brake", false))
-	layer.add_child(brake_button)
+	var brake_pedal := PedalControl.new()
+	brake_pedal.pedal_label = "FREN"
+	brake_pedal.anchor_left = 1.0
+	brake_pedal.anchor_right = 1.0
+	brake_pedal.anchor_top = 1.0
+	brake_pedal.anchor_bottom = 1.0
+	brake_pedal.offset_left = -210
+	brake_pedal.offset_right = -112
+	brake_pedal.offset_top = -132
+	brake_pedal.offset_bottom = -8
+	brake_pedal.pressed_changed.connect(func(value: bool): _set_action("brake", value))
+	layer.add_child(brake_pedal)
 
-	var gas_button := Button.new()
-	gas_button.text = "GAZ"
-	gas_button.anchor_left = 1.0
-	gas_button.anchor_right = 1.0
-	gas_button.anchor_top = 1.0
-	gas_button.anchor_bottom = 1.0
-	gas_button.offset_left = -94
-	gas_button.offset_right = -4
-	gas_button.offset_top = -94
-	gas_button.offset_bottom = -18
-	gas_button.button_down.connect(func(): _set_action("gas", true))
-	gas_button.button_up.connect(func(): _set_action("gas", false))
-	layer.add_child(gas_button)
+	var gas_pedal := PedalControl.new()
+	gas_pedal.pedal_label = "GAZ"
+	gas_pedal.anchor_left = 1.0
+	gas_pedal.anchor_right = 1.0
+	gas_pedal.anchor_top = 1.0
+	gas_pedal.anchor_bottom = 1.0
+	gas_pedal.offset_left = -104
+	gas_pedal.offset_right = -6
+	gas_pedal.offset_top = -132
+	gas_pedal.offset_bottom = -8
+	gas_pedal.pressed_changed.connect(func(value: bool): _set_action("gas", value))
+	layer.add_child(gas_pedal)
 
 	var handbrake_button := Button.new()
 	handbrake_button.text = "EL FRENİ"
@@ -406,6 +507,14 @@ func _build_ui() -> void:
 	gear_up.offset_bottom = 178
 	gear_up.pressed.connect(func(): gear = mini(5, gear + 1))
 	layer.add_child(gear_up)
+
+func _cycle_camera() -> void:
+	if cameras.is_empty():
+		return
+	camera_mode = (camera_mode + 1) % cameras.size()
+	cameras[camera_mode].make_current()
+	var names := ["İÇ", "DIŞ", "ARKA"]
+	camera_button.text = "KAMERA: " + names[camera_mode]
 
 func _set_action(action: String, pressed: bool) -> void:
 	match action:
