@@ -124,6 +124,9 @@ var touch_handbrake := false
 
 func _ready() -> void:
 	_build_world()
+	_build_traffic()
+	_build_weather()
+	_build_engine_audio()
 	_build_car()
 	_build_ui()
 	_build_start_menu()
@@ -248,6 +251,7 @@ func _build_start_menu() -> void:
 
 func _build_world() -> void:
 	var world_env := WorldEnvironment.new()
+	world_env_ref = world_env
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
@@ -262,6 +266,7 @@ func _build_world() -> void:
 	add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
+	sun_light = sun
 	sun.rotation_degrees = Vector3(-48, -28, 0)
 	sun.light_energy = 1.35
 	sun.shadow_enabled = true
@@ -335,6 +340,110 @@ func _build_world() -> void:
 	# Şehir tabelaları.
 	_make_box("TabelaDiregi", Vector3(-10.5, 2.0, 10), Vector3(0.15, 4, 0.15), Color(0.22, 0.22, 0.22))
 	_make_box("KartalPendikTabela", Vector3(-10.5, 3.5, 10), Vector3(3.8, 1.0, 0.18), Color(0.08, 0.32, 0.18))
+
+func _build_traffic() -> void:
+	# Hafif trafikte dekoratif araçlar; yol çizgileri ve oyuncu aracının alanı açık kalır.
+	for i in range(6):
+		var traffic_car := Node3D.new()
+		traffic_car.name = "TrafikAraci"
+		var lane := -3.8 if i % 2 == 0 else 3.8
+		var direction := 1.0 if i % 2 == 0 else -1.0
+		traffic_car.position = Vector3(lane, 0.0, -95.0 + float(i) * 31.0)
+		traffic_car.rotation.y = PI if direction > 0.0 else 0.0
+		var body := MeshInstance3D.new()
+		var body_mesh := BoxMesh.new()
+		body_mesh.size = Vector3(1.65, 0.52, 3.15)
+		body.mesh = body_mesh
+		var body_mat := StandardMaterial3D.new()
+		var colors := [Color(0.08,0.28,0.62), Color(0.72,0.72,0.68), Color(0.12,0.14,0.16), Color(0.62,0.08,0.06)]
+		body_mat.albedo_color = colors[i % colors.size()]
+		body_mat.metallic = 0.55
+		body_mat.roughness = 0.3
+		body.material_override = body_mat
+		traffic_car.add_child(body)
+		var cabin := MeshInstance3D.new()
+		var cabin_mesh := BoxMesh.new()
+		cabin_mesh.size = Vector3(1.35, 0.48, 1.5)
+		cabin.mesh = cabin_mesh
+		cabin.position = Vector3(0, 0.46, 0.05)
+		var glass_mat := StandardMaterial3D.new()
+		glass_mat.albedo_color = Color(0.055,0.09,0.13)
+		glass_mat.roughness = 0.18
+		cabin.material_override = glass_mat
+		traffic_car.add_child(cabin)
+		add_child(traffic_car)
+		traffic_cars.append(traffic_car)
+		traffic_speeds.append(5.0 + float(i % 3) * 1.4)
+
+func _build_weather() -> void:
+	rain_particles = GPUParticles3D.new()
+	rain_particles.name = "Yagmur"
+	rain_particles.amount = 280
+	rain_particles.lifetime = 1.15
+	rain_particles.emitting = false
+	rain_particles.position = Vector3(0, 9, 0)
+	var process_material := ParticleProcessMaterial.new()
+	process_material.direction = Vector3(0.0, -1.0, 0.0)
+	process_material.initial_velocity_min = 18.0
+	process_material.initial_velocity_max = 24.0
+	process_material.gravity = Vector3(0.0, -9.8, 0.0)
+	process_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process_material.emission_box_extents = Vector3(18.0, 8.0, 28.0)
+	rain_particles.process_material = process_material
+	var drop := QuadMesh.new()
+	drop.size = Vector2(0.025, 0.65)
+	var drop_mat := StandardMaterial3D.new()
+	drop_mat.albedo_color = Color(0.65, 0.78, 0.9, 0.55)
+	drop_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	drop.material = drop_mat
+	rain_particles.draw_pass_1 = drop
+	car.add_child(rain_particles)
+
+func _build_engine_audio() -> void:
+	engine_audio = AudioStreamPlayer.new()
+	var generator := AudioStreamGenerator.new()
+	generator.mix_rate = 22050.0
+	generator.buffer_length = 0.18
+	engine_audio.stream = generator
+	engine_audio.volume_db = -17.0
+	add_child(engine_audio)
+	engine_audio.play()
+	engine_playback = engine_audio.get_stream_playback() as AudioStreamGeneratorPlayback
+
+func _process(delta: float) -> void:
+	# Otomatik gündüz-gece döngüsü.
+	day_clock = fmod(day_clock + delta * 0.0022, 1.0)
+	var sun_angle := day_clock * TAU
+	if sun_light:
+		sun_light.rotation_degrees = Vector3(-35.0 - sin(sun_angle) * 42.0, -28.0, 0.0)
+		sun_light.light_energy = 0.12 + maxf(0.0, sin(sun_angle)) * 1.25
+	if world_env_ref and world_env_ref.environment:
+		var daylight := clampf(sin(sun_angle) * 0.5 + 0.5, 0.12, 1.0)
+		world_env_ref.environment.ambient_light_energy = 0.22 + daylight * 0.58
+		world_env_ref.environment.background_energy_multiplier = 0.35 + daylight * 0.65
+	# Trafik araçları kendi şeritlerinde döngüsel ilerler.
+	for i in range(traffic_cars.size()):
+		var traffic := traffic_cars[i]
+		traffic.position.z += traffic_speeds[i] * delta * (1.0 if i % 2 == 0 else -1.0)
+		if traffic.position.z > 125.0:
+			traffic.position.z = -125.0
+		elif traffic.position.z < -125.0:
+			traffic.position.z = 125.0
+	if rain_particles and car:
+		rain_particles.global_position = car.global_position + Vector3(0, 9, 0)
+	if engine_playback:
+		var frames := engine_playback.get_frames_available()
+		var rpm_tone := 52.0 + absf(speed) * 5.2
+		for frame in range(frames):
+			engine_phase += TAU * rpm_tone / 22050.0
+			var pulse := sin(engine_phase) * (0.025 + minf(absf(speed) / 42.0, 1.0) * 0.07)
+			engine_playback.push_frame(Vector2(pulse, pulse))
+
+func _toggle_rain(button: Button) -> void:
+	rain_enabled = not rain_enabled
+	if rain_particles:
+		rain_particles.emitting = rain_enabled
+	button.text = "YAĞMUR: AÇIK" if rain_enabled else "YAĞMUR: KAPALI"
 
 func _add_safety_ground() -> void:
 	# Yol parçalarının arasındaki boşlukları kapatan görünmez, kesintisiz zemin.
@@ -554,6 +663,16 @@ var steering_wheel: SteeringWheel
 var cameras: Array[Camera3D] = []
 var camera_mode := 0
 var camera_button: Button
+var world_env_ref: WorldEnvironment
+var sun_light: DirectionalLight3D
+var day_clock := 0.28
+var rain_particles: GPUParticles3D
+var rain_enabled := false
+var traffic_cars: Array[Node3D] = []
+var traffic_speeds: Array[float] = []
+var engine_audio: AudioStreamPlayer
+var engine_playback: AudioStreamGeneratorPlayback
+var engine_phase := 0.0
 
 func _make_cockpit_box(parent: Node3D, label: String, pos: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
@@ -654,6 +773,17 @@ func _build_ui() -> void:
 	settings_button.offset_bottom = 66
 	settings_button.pressed.connect(func(): settings_panel.visible = not settings_panel.visible)
 	layer.add_child(settings_button)
+
+	var rain_button := Button.new()
+	rain_button.text = "YAĞMUR: KAPALI"
+	rain_button.anchor_left = 1.0
+	rain_button.anchor_right = 1.0
+	rain_button.offset_left = -142
+	rain_button.offset_right = -16
+	rain_button.offset_top = 126
+	rain_button.offset_bottom = 174
+	rain_button.pressed.connect(func(): _toggle_rain(rain_button))
+	layer.add_child(rain_button)
 
 	camera_button = Button.new()
 	camera_button.text = "KAMERA: İÇ"
