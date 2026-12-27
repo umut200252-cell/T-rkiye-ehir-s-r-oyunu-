@@ -44,6 +44,60 @@ class PedalControl extends Control:
 				pressed_changed.emit(false)
 
 
+class GearShifter extends Control:
+	signal gear_changed(value: String)
+	var options: Array[String] = []
+	var selected := "D"
+	var active_touch := -1
+	var dragging := false
+	func _ready() -> void:
+		custom_minimum_size = Vector2(104, 190)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+	func set_options(values: Array[String], initial: String) -> void:
+		options = values
+		selected = initial
+		queue_redraw()
+	func _draw() -> void:
+		var cx := size.x * 0.5
+		draw_rect(Rect2(5, 3, size.x - 10, size.y - 6), Color(0.025, 0.035, 0.05, 0.9), true)
+		var step := (size.y - 32.0) / maxf(1.0, float(options.size() - 1))
+		draw_line(Vector2(cx, 16), Vector2(cx, size.y - 16), Color(0.45, 0.5, 0.56), 5.0, true)
+		for i in range(options.size()):
+			var y := 16.0 + float(i) * step
+			var active := options[i] == selected
+			draw_circle(Vector2(cx, y), 11.0 if active else 6.0, Color(0.85, 0.12, 0.16) if active else Color(0.48, 0.52, 0.57))
+			draw_string(ThemeDB.fallback_font, Vector2(cx + 19, y + 6), options[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE if active else Color(0.72, 0.76, 0.8))
+	func _input(event: InputEvent) -> void:
+		var inv := get_global_transform_with_canvas().affine_inverse()
+		if event is InputEventScreenTouch:
+			var p: Vector2 = inv * event.position
+			if event.pressed and active_touch == -1 and Rect2(Vector2.ZERO, size).has_point(p):
+				active_touch = event.index
+				_select_at(p.y)
+			elif not event.pressed and event.index == active_touch:
+				active_touch = -1
+		elif event is InputEventScreenDrag and event.index == active_touch:
+			_select_at((inv * event.position).y)
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			var p: Vector2 = inv * event.position
+			if event.pressed and Rect2(Vector2.ZERO, size).has_point(p):
+				dragging = true
+				_select_at(p.y)
+			elif not event.pressed:
+				dragging = false
+		elif event is InputEventMouseMotion and dragging:
+			_select_at((inv * event.position).y)
+	func _select_at(y: float) -> void:
+		if options.is_empty():
+			return
+		var step := (size.y - 32.0) / maxf(1.0, float(options.size() - 1))
+		var idx := clampi(roundi((y - 16.0) / maxf(1.0, step)), 0, options.size() - 1)
+		var next := options[idx]
+		if next != selected:
+			selected = next
+			queue_redraw()
+			gear_changed.emit(selected)
+
 class SteeringWheel extends Control:
 	signal steer_changed(value: float)
 	var dragging := false
@@ -192,12 +246,31 @@ func _build_start_menu() -> void:
 	description.add_theme_color_override("font_color", Color(0.78, 0.84, 0.9))
 	screen.add_child(description)
 
+	var transmission_choice := OptionButton.new()
+	transmission_choice.add_item("OTOMATİK VİTES", 0)
+	transmission_choice.add_item("MANUEL VİTES (DEBRİYAJLI)", 1)
+	transmission_choice.anchor_left = 0.5
+	transmission_choice.anchor_right = 0.5
+	transmission_choice.anchor_top = 0.805
+	transmission_choice.anchor_bottom = 0.805
+	transmission_choice.offset_left = -170
+	transmission_choice.offset_right = 170
+	transmission_choice.offset_top = -18
+	transmission_choice.offset_bottom = 22
+	transmission_choice.item_selected.connect(func(index: int):
+		manual_mode = index == 1
+		gear = 1
+		reverse_gear = false
+		transmission_position = "D"
+	)
+	screen.add_child(transmission_choice)
+
 	var start_button := Button.new()
 	start_button.text = "SÜRÜŞE BAŞLA     ▶"
 	start_button.anchor_left = 0.5
 	start_button.anchor_right = 0.5
-	start_button.anchor_top = 0.855
-	start_button.anchor_bottom = 0.855
+	start_button.anchor_top = 0.89
+	start_button.anchor_bottom = 0.89
 	start_button.offset_left = -190
 	start_button.offset_right = 190
 	start_button.offset_top = -34
@@ -680,6 +753,7 @@ var manual_mode := false
 var reverse_gear := false
 var transmission_position := "D"
 var gear := 1
+var gear_shifter: GearShifter
 var steering_wheel: SteeringWheel
 var cameras: Array[Camera3D] = []
 var camera_mode := 0
@@ -829,12 +903,17 @@ func _build_ui() -> void:
 	settings_box.add_child(rain_button)
 	var clutch_pedal: PedalControl
 	var transmission_button := Button.new()
-	transmission_button.text = "Vites: OTOMATİK"
+	transmission_button.text = "Vites modu: " + ("MANUEL" if manual_mode else "OTOMATİK")
 	transmission_button.pressed.connect(func():
 		manual_mode = not manual_mode
-		transmission_button.text = "Vites: MANUEL" if manual_mode else "Vites: OTOMATİK"
+		gear = 1
+		reverse_gear = false
+		transmission_position = "D"
+		transmission_button.text = "Vites modu: " + ("MANUEL" if manual_mode else "OTOMATİK")
 		if clutch_pedal:
 			clutch_pedal.visible = manual_mode
+		if gear_shifter:
+			gear_shifter.set_options(["1", "2", "3", "4", "5", "6", "R"] if manual_mode else ["D", "R", "N", "P"], "1" if manual_mode else "D")
 	)
 	settings_box.add_child(transmission_button)
 	var left_button: Button
@@ -951,26 +1030,39 @@ func _build_ui() -> void:
 	handbrake_button.button_up.connect(func(): _set_action("handbrake", false))
 	layer.add_child(handbrake_button)
 
-	var gear_selector := HBoxContainer.new()
-	gear_selector.anchor_left = 0.5
-	gear_selector.anchor_right = 0.5
-	gear_selector.anchor_top = 1.0
-	gear_selector.anchor_bottom = 1.0
-	gear_selector.offset_left = -142
-	gear_selector.offset_right = 142
-	gear_selector.offset_top = -86
-	gear_selector.offset_bottom = -38
-	layer.add_child(gear_selector)
-	for position in ["P", "R", "N", "D"]:
-		var selector_button := Button.new()
-		selector_button.text = position
-		selector_button.custom_minimum_size = Vector2(68, 46)
-		selector_button.pressed.connect(func():
-			if absf(speed) < 1.0:
-				transmission_position = position
-				reverse_gear = position == "R"
-		)
-		gear_selector.add_child(selector_button)
+	gear_shifter = GearShifter.new()
+	gear_shifter.anchor_left = 1.0
+	gear_shifter.anchor_right = 1.0
+	gear_shifter.anchor_top = 1.0
+	gear_shifter.anchor_bottom = 1.0
+	gear_shifter.offset_left = -112
+	gear_shifter.offset_right = -6
+	gear_shifter.offset_top = -338
+	gear_shifter.offset_bottom = -140
+	gear_shifter.set_options(["1", "2", "3", "4", "5", "6", "R"] if manual_mode else ["D", "R", "N", "P"], "1" if manual_mode else "D")
+	gear_shifter.gear_changed.connect(_on_gear_selected)
+	layer.add_child(gear_shifter)
+
+func _on_gear_selected(value: String) -> void:
+	if manual_mode:
+		if not touch_clutch:
+			return
+		if value == "R":
+			if absf(speed) < 0.8:
+				reverse_gear = true
+				transmission_position = "R"
+		else:
+			gear = int(value)
+			reverse_gear = false
+			transmission_position = value
+	else:
+		if absf(speed) > 0.8 and value != "D":
+			return
+		transmission_position = value
+		reverse_gear = value == "R"
+	if gear_shifter:
+		gear_shifter.selected = transmission_position if (not manual_mode or reverse_gear) else str(gear)
+		gear_shifter.queue_redraw()
 
 func _cycle_camera() -> void:
 	if cameras.is_empty():
@@ -1017,6 +1109,8 @@ func _physics_process(delta: float) -> void:
 	if manual_mode:
 		acceleration = 8.0 + float(gear) * 1.8
 		max_speed = 12.0 + float(gear) * 7.0
+		if reverse_gear:
+			max_speed = 10.0
 	else:
 		gear = clampi(int(absf(speed) / 9.0) + 1, 1, 5)
 
