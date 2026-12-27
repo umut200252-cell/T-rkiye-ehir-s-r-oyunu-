@@ -1155,11 +1155,27 @@ func _physics_process(delta: float) -> void:
 	car.move_and_slide()
 	var shown_speed := roundi(absf(speed) * 3.6)
 	speed_label.text = str(shown_speed) + " km/sa"
-	var rpm_target := 850.0 + (gas * 4200.0)
-	if manual_mode and not touch_clutch:
-		rpm_target = 850.0 + clampf(absf(speed) / maxf(max_speed, 1.0), 0.0, 1.0) * 5200.0
-	elif not manual_mode and transmission_position == "P":
+	# Motor devri gaz, hız ve seçili vitese göre değişir.
+	var rpm_target := 850.0 + gas * 3900.0
+	if manual_mode:
+		if touch_clutch:
+			rpm_target = 850.0 + gas * 3900.0
+		else:
+			var gear_limit := maxf(max_speed, 1.0)
+			var load := clampf(absf(speed) / gear_limit, 0.0, 1.0)
+			rpm_target = 850.0 + load * 5200.0 + gas * 650.0
+	elif transmission_position == "P" or transmission_position == "N":
 		rpm_target = 850.0 + gas * 1800.0
-	rpm = move_toward(rpm, rpm_target, delta * 5200.0)
+	else:
+		var auto_load := clampf(absf(speed) / 42.0, 0.0, 1.0)
+		rpm_target = 850.0 + auto_load * 4700.0 + gas * 900.0
+	rpm = move_toward(rpm, clampf(rpm_target, 850.0, 6500.0), delta * 5200.0)
 	rpm_label.text = "DEVİR: " + str(roundi(rpm)) + " d/d"
 	gear_label.text = "VİTES: " + (transmission_position if not manual_mode else ("R" if reverse_gear else str(gear)))
+	# Kokpitteki analog ibreler de canlı hız ve devir değerini takip eder.
+	var speed_needle := car.get_node_or_null("HizGostergesiIbresi") as Node3D
+	var rpm_needle := car.get_node_or_null("DevirGostergesiIbresi") as Node3D
+	if speed_needle:
+		speed_needle.rotation.z = lerpf(deg_to_rad(-125.0), deg_to_rad(125.0), clampf(shown_speed / 240.0, 0.0, 1.0))
+	if rpm_needle:
+		rpm_needle.rotation.z = lerpf(deg_to_rad(-125.0), deg_to_rad(125.0), clampf((rpm - 850.0) / 5650.0, 0.0, 1.0))
