@@ -268,6 +268,7 @@ func _build_start_menu() -> void:
 		gear = 1
 		reverse_gear = false
 		transmission_position = "D"
+		_apply_transmission_mode()
 	)
 	screen.add_child(transmission_choice)
 
@@ -763,6 +764,7 @@ var reverse_gear := false
 var transmission_position := "D"
 var gear := 1
 var gear_shifter: GearShifter
+var clutch_pedal: PedalControl
 var steering_wheel: SteeringWheel
 var cameras: Array[Camera3D] = []
 var camera_mode := 0
@@ -910,7 +912,6 @@ func _build_ui() -> void:
 	rain_button.text = "YAĞMUR: KAPALI"
 	rain_button.pressed.connect(func(): _toggle_rain(rain_button))
 	settings_box.add_child(rain_button)
-	var clutch_pedal: PedalControl
 	var transmission_button := Button.new()
 	transmission_button.text = "Vites modu: " + ("MANUEL" if manual_mode else "OTOMATİK")
 	transmission_button.pressed.connect(func():
@@ -918,11 +919,8 @@ func _build_ui() -> void:
 		gear = 1
 		reverse_gear = false
 		transmission_position = "D"
+		_apply_transmission_mode()
 		transmission_button.text = "Vites modu: " + ("MANUEL" if manual_mode else "OTOMATİK")
-		if clutch_pedal:
-			clutch_pedal.visible = manual_mode
-		if gear_shifter:
-			gear_shifter.set_options(["1", "2", "3", "4", "5", "6", "R"] if manual_mode else ["D", "R", "N", "P"], "1" if manual_mode else "D")
 	)
 	settings_box.add_child(transmission_button)
 	var left_button: Button
@@ -1051,6 +1049,14 @@ func _build_ui() -> void:
 	gear_shifter.set_options(["1", "2", "3", "4", "5", "6", "R"] if manual_mode else ["D", "R", "N", "P"], "1" if manual_mode else "D")
 	gear_shifter.gear_changed.connect(_on_gear_selected)
 	layer.add_child(gear_shifter)
+
+func _apply_transmission_mode() -> void:
+	if gear_shifter:
+		gear_shifter.set_options(["1", "2", "3", "4", "5", "6", "R"] if manual_mode else ["P", "R", "N", "D"], "1" if manual_mode else "D")
+	if clutch_pedal:
+		clutch_pedal.visible = manual_mode
+	if gear_label:
+		gear_label.text = "VİTES: " + ("1" if manual_mode else "D")
 
 func _on_gear_selected(value: String) -> void:
 	if manual_mode:
