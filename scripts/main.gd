@@ -178,6 +178,9 @@ var speed := 0.0
 var steering := 0.0
 var speed_label: Label
 var rpm_label: Label
+var city_label: Label
+var score_label: Label
+var score_points := 0.0
 var rpm := 850.0
 var touch_left := false
 var touch_right := false
@@ -851,10 +854,16 @@ func _build_ui() -> void:
 
 	var info_panel := PanelContainer.new()
 	info_panel.position = Vector2(16, 14)
-	info_panel.custom_minimum_size = Vector2(230, 78)
+	info_panel.custom_minimum_size = Vector2(230, 118)
 	layer.add_child(info_panel)
 	var info_box := VBoxContainer.new()
+	info_box.add_theme_constant_override("separation", 3)
 	info_panel.add_child(info_box)
+	city_label = Label.new()
+	city_label.text = "ŞEHİR: İSTANBUL"
+	city_label.add_theme_font_size_override("font_size", 15)
+	city_label.add_theme_color_override("font_color", Color(0.96, 0.82, 0.48))
+	info_box.add_child(city_label)
 	speed_label = Label.new()
 	speed_label.text = "0 km/sa"
 	speed_label.add_theme_font_size_override("font_size", 28)
@@ -870,8 +879,12 @@ func _build_ui() -> void:
 	gear_panel.add_child(gear_label)
 	rpm_label = Label.new()
 	rpm_label.text = "DEVİR: 850 d/d"
-	rpm_label.add_theme_font_size_override("font_size", 19)
+	rpm_label.add_theme_font_size_override("font_size", 17)
 	info_box.add_child(rpm_label)
+	score_label = Label.new()
+	score_label.text = "SKOR: 0"
+	score_label.add_theme_font_size_override("font_size", 16)
+	info_box.add_child(score_label)
 
 	var settings_button := Button.new()
 	settings_button.text = "⚙ AYARLAR"
@@ -1155,6 +1168,10 @@ func _physics_process(delta: float) -> void:
 	car.move_and_slide()
 	var shown_speed := roundi(absf(speed) * 3.6)
 	speed_label.text = str(shown_speed) + " km/sa"
+	# Sürüş mesafesi ilerledikçe skor artar.
+	score_points += absf(speed) * delta * 0.25
+	if score_label:
+		score_label.text = "SKOR: " + str(roundi(score_points))
 	# Motor devri gaz, hız ve seçili vitese göre değişir.
 	var rpm_target := 850.0 + gas * 3900.0
 	if manual_mode:
