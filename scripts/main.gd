@@ -332,14 +332,30 @@ func _build_world() -> void:
 	world_env_ref = world_env
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
-	env.sky = Sky.new()
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.10, 0.27, 0.48)
+	sky_material.sky_horizon_color = Color(0.62, 0.73, 0.82)
+	sky_material.ground_bottom_color = Color(0.12, 0.14, 0.16)
+	sky_material.ground_horizon_color = Color(0.48, 0.54, 0.58)
+	sky_material.sun_angle_max = 18.0
+	sky_material.sun_curve = 0.18
+	sky.sky_material = sky_material
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.65, 0.7, 0.8)
-	env.ambient_light_energy = 0.65
+	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.08
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.58, 0.66, 0.76)
-	env.fog_density = 0.0018
+	env.fog_density = 0.00125
+	env.ssao_enabled = true
+	env.ssao_radius = 2.0
+	env.ssao_intensity = 1.35
+	env.glow_enabled = true
+	env.glow_intensity = 0.32
+	env.glow_strength = 0.55
 	world_env.environment = env
 	add_child(world_env)
 
@@ -387,6 +403,10 @@ func _build_world() -> void:
 					for window_x in [-2.8, 0.0, 2.8]:
 						_make_box("CamPencere", Vector3(building_x + window_x, 1.35 + float(floor_y) * 2.2, bz - 6.56), Vector3(1.65, 1.15, 0.045), Color(0.12, 0.22, 0.30), false)
 						_make_box("PencereCerceve", Vector3(building_x + window_x, 1.35 + float(floor_y) * 2.2, bz - 6.59), Vector3(1.78, 0.07, 0.06), Color(0.72, 0.70, 0.64), false)
+				if (height > 10.0 and (block_x + block_z + int(side)) % 2 == 0):
+					_make_box("BalkonZemini", Vector3(building_x, 3.0, bz - 7.0), Vector3(2.5, 0.12, 0.9), Color(0.42, 0.43, 0.42), false)
+					_make_box("BalkonKorkuluk", Vector3(building_x, 3.45, bz - 7.38), Vector3(2.4, 0.78, 0.07), Color(0.16, 0.18, 0.20), false)
+					_make_box("KlimaDisUnite", Vector3(building_x + 3.4, 2.0, bz - 6.9), Vector3(0.75, 0.48, 0.35), Color(0.72, 0.74, 0.74), false)
 				_make_box("CatiSeridi", Vector3(building_x, height + 0.12, bz), Vector3(9.25, 0.24, 13.25), Color(0.28, 0.30, 0.32), false)
 			_make_box("Dukkan", Vector3(bx, 2.0, bz + 11.0), Vector3(12, 4, 5), Color(0.38, 0.31, 0.26))
 			_make_box("DukkanVitrin", Vector3(bx, 1.75, bz + 8.43), Vector3(8.5, 2.1, 0.06), Color(0.10, 0.22, 0.29), false)
@@ -414,6 +434,7 @@ func _build_world() -> void:
 		for side in [-1, 1]:
 			_make_box("SokakLambasi", Vector3(float(side) * 10.0, 3.0, float(z)), Vector3(0.18, 6.0, 0.18), Color(0.18, 0.19, 0.2))
 			_make_box("Lamba", Vector3(float(side) * 10.0, 6.1, float(z)), Vector3(1.2, 0.18, 0.35), Color(0.95, 0.83, 0.55))
+			_make_box("LambaAltligi", Vector3(float(side) * 10.0, 5.96, float(z)), Vector3(0.32, 0.12, 0.42), Color(0.24, 0.25, 0.27), false)
 
 	# Şehir tabelaları.
 	_make_box("TabelaDiregi", Vector3(-10.5, 2.0, 10), Vector3(0.15, 4, 0.15), Color(0.22, 0.22, 0.22))
