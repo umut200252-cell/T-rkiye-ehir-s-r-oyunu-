@@ -358,6 +358,17 @@ func _make_box(label: String, pos: Vector3, size: Vector3, color: Color, solid: 
 	mesh.mesh = box
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
+	mat.roughness = 0.88
+	if label == "AnaCadde" or label == "AraSokak":
+		mat.roughness = 0.98
+		mat.metallic = 0.02
+	elif label == "CamPencere" or label == "DukkanVitrin":
+		mat.roughness = 0.16
+		mat.metallic = 0.28
+	elif label == "Lamba":
+		mat.emission_enabled = true
+		mat.emission = color
+		mat.emission_energy_multiplier = 0.35
 	mesh.material_override = mat
 	body.add_child(mesh)
 	if solid:
