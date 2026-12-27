@@ -96,8 +96,10 @@ class GearShifter extends Control:
 	func _select_at(y: float) -> void:
 		if options.is_empty():
 			return
-		var step := (size.y - 32.0) / maxf(1.0, float(options.size() - 1))
-		var idx := clampi(roundi((y - 16.0) / maxf(1.0, step)), 0, options.size() - 1)
+		var top := 34.0
+		var bottom := size.y - 16.0
+		var step := (bottom - top) / maxf(1.0, float(options.size() - 1))
+		var idx := clampi(roundi((y - top) / maxf(1.0, step)), 0, options.size() - 1)
 		var next := options[idx]
 		if next != selected:
 			selected = next
@@ -175,6 +177,8 @@ var car: CharacterBody3D
 var speed := 0.0
 var steering := 0.0
 var speed_label: Label
+var rpm_label: Label
+var rpm := 850.0
 var touch_left := false
 var touch_right := false
 var touch_gas := false
@@ -856,18 +860,18 @@ func _build_ui() -> void:
 	speed_label.add_theme_font_size_override("font_size", 28)
 	info_box.add_child(speed_label)
 	var gear_panel := PanelContainer.new()
-	gear_panel.anchor_left = 1.0
-	gear_panel.anchor_right = 1.0
-	gear_panel.offset_left = -150
-	gear_panel.offset_right = -16
-	gear_panel.offset_top = 76
-	gear_panel.offset_bottom = 122
+	gear_panel.position = Vector2(258, 14)
+	gear_panel.custom_minimum_size = Vector2(142, 44)
 	layer.add_child(gear_panel)
 	gear_label = Label.new()
 	gear_label.text = "VİTES: D"
 	gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	gear_label.add_theme_font_size_override("font_size", 20)
 	gear_panel.add_child(gear_label)
+	rpm_label = Label.new()
+	rpm_label.text = "DEVİR: 850 d/d"
+	rpm_label.add_theme_font_size_override("font_size", 19)
+	info_box.add_child(rpm_label)
 
 	var settings_button := Button.new()
 	settings_button.text = "⚙ AYARLAR"
@@ -886,8 +890,8 @@ func _build_ui() -> void:
 	camera_button.anchor_right = 1.0
 	camera_button.offset_left = -142
 	camera_button.offset_right = -16
-	camera_button.offset_top = 184
-	camera_button.offset_bottom = 232
+	camera_button.offset_top = 382
+	camera_button.offset_bottom = 430
 	camera_button.pressed.connect(_cycle_camera)
 	layer.add_child(camera_button)
 
@@ -1040,12 +1044,12 @@ func _build_ui() -> void:
 	gear_shifter = GearShifter.new()
 	gear_shifter.anchor_left = 1.0
 	gear_shifter.anchor_right = 1.0
-	gear_shifter.anchor_top = 1.0
-	gear_shifter.anchor_bottom = 1.0
+	gear_shifter.anchor_top = 0.0
+	gear_shifter.anchor_bottom = 0.0
 	gear_shifter.offset_left = -142
 	gear_shifter.offset_right = -8
-	gear_shifter.offset_top = -372
-	gear_shifter.offset_bottom = -140
+	gear_shifter.offset_top = 78
+	gear_shifter.offset_bottom = 310
 	gear_shifter.set_options(["1", "2", "3", "4", "5", "6", "R"] if manual_mode else ["D", "R", "N", "P"], "1" if manual_mode else "D")
 	gear_shifter.gear_changed.connect(_on_gear_selected)
 	layer.add_child(gear_shifter)
@@ -1061,6 +1065,9 @@ func _apply_transmission_mode() -> void:
 func _on_gear_selected(value: String) -> void:
 	if manual_mode:
 		if not touch_clutch:
+			if gear_shifter:
+				gear_shifter.selected = "R" if reverse_gear else str(gear)
+				gear_shifter.queue_redraw()
 			return
 		if value == "R":
 			if absf(speed) < 0.8:
@@ -1104,8 +1111,6 @@ func _physics_process(delta: float) -> void:
 	var brake := Input.get_action_strength("ui_down")
 	if touch_gas: gas = 1.0
 	if touch_brake: brake = 1.0
-	if manual_mode and touch_clutch:
-		gas = 0.0
 	if touch_handbrake:
 		gas = 0.0
 		brake = 0.0
@@ -1135,7 +1140,7 @@ func _physics_process(delta: float) -> void:
 		if brake > 0.0:
 			# Fren pedalı yalnızca aracı yavaşlatır; geri vitese geçirmez.
 			speed = move_toward(speed, 0.0, 24.0 * delta)
-		elif gas > 0.0:
+		elif gas > 0.0 and not (manual_mode and touch_clutch):
 			var direction := -1.0 if reverse_gear else 1.0
 			speed += direction * gas * acceleration * delta
 		else:
@@ -1148,5 +1153,13 @@ func _physics_process(delta: float) -> void:
 	car.velocity = forward * speed
 	car.velocity.y = -2.0
 	car.move_and_slide()
-	speed_label.text = str(roundi(absf(speed) * 3.6)) + " km/sa"
+	var shown_speed := roundi(absf(speed) * 3.6)
+	speed_label.text = str(shown_speed) + " km/sa"
+	var rpm_target := 850.0 + (gas * 4200.0)
+	if manual_mode and not touch_clutch:
+		rpm_target = 850.0 + clampf(absf(speed) / maxf(max_speed, 1.0), 0.0, 1.0) * 5200.0
+	elif not manual_mode and transmission_position == "P":
+		rpm_target = 850.0 + gas * 1800.0
+	rpm = move_toward(rpm, rpm_target, delta * 5200.0)
+	rpm_label.text = "DEVİR: " + str(roundi(rpm)) + " d/d"
 	gear_label.text = "VİTES: " + (transmission_position if not manual_mode else ("R" if reverse_gear else str(gear)))
