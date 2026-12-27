@@ -58,15 +58,21 @@ class GearShifter extends Control:
 		selected = initial
 		queue_redraw()
 	func _draw() -> void:
-		var cx := size.x * 0.5
-		draw_rect(Rect2(5, 3, size.x - 10, size.y - 6), Color(0.025, 0.035, 0.05, 0.9), true)
-		var step := (size.y - 32.0) / maxf(1.0, float(options.size() - 1))
-		draw_line(Vector2(cx, 16), Vector2(cx, size.y - 16), Color(0.45, 0.5, 0.56), 5.0, true)
+		var cx := size.x * 0.34
+		draw_rect(Rect2(2, 2, size.x - 4, size.y - 4), Color(0.015, 0.022, 0.032, 0.97), true)
+		draw_rect(Rect2(2, 2, size.x - 4, size.y - 4), Color(0.55, 0.62, 0.7), false, 2.0)
+		draw_string(ThemeDB.fallback_font, Vector2(10, 20), "VİTES", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.75, 0.82, 0.9))
+		var top := 34.0
+		var bottom := size.y - 16.0
+		var step := (bottom - top) / maxf(1.0, float(options.size() - 1))
+		draw_line(Vector2(cx, top), Vector2(cx, bottom), Color(0.55, 0.62, 0.7), 5.0, true)
 		for i in range(options.size()):
-			var y := 16.0 + float(i) * step
+			var y := top + float(i) * step
 			var active := options[i] == selected
-			draw_circle(Vector2(cx, y), 11.0 if active else 6.0, Color(0.85, 0.12, 0.16) if active else Color(0.48, 0.52, 0.57))
-			draw_string(ThemeDB.fallback_font, Vector2(cx + 19, y + 6), options[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE if active else Color(0.72, 0.76, 0.8))
+			if active:
+				draw_rect(Rect2(7, y - 15, size.x - 14, 30), Color(0.72, 0.055, 0.10, 0.95), true)
+			draw_circle(Vector2(cx, y), 9.0 if active else 5.0, Color(1.0, 0.82, 0.35) if active else Color(0.55, 0.62, 0.7))
+			draw_string(ThemeDB.fallback_font, Vector2(cx + 23, y + 6), options[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE if active else Color(0.82, 0.86, 0.92))
 	func _input(event: InputEvent) -> void:
 		var inv := get_global_transform_with_canvas().affine_inverse()
 		if event is InputEventScreenTouch:
@@ -584,8 +590,9 @@ func _make_box(label: String, pos: Vector3, size: Vector3, color: Color, solid: 
 
 func _build_car() -> void:
 	car = CharacterBody3D.new()
-	car.position = Vector3(0, 1.0, 3)
-	car.floor_snap_length = 0.5
+	# Yol yüzeyi y=0.05; tekerlek altı yerel y=0.055 olacak şekilde gövde yere oturur.
+	car.position = Vector3(0, 0.0, 3)
+	car.floor_snap_length = 0.8
 	car.floor_max_angle = deg_to_rad(50.0)
 	add_child(car)
 	# Fiziksel gövde: araç artık yolun içinden düşmez.
@@ -593,11 +600,13 @@ func _build_car() -> void:
 	var car_shape := BoxShape3D.new()
 	car_shape.size = Vector3(1.9, 1.0, 3.8)
 	car_collision.shape = car_shape
+	car_collision.position = Vector3(0, 0.5, 0)
 	car.add_child(car_collision)
 	var shell := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.9, 0.65, 3.8)
 	shell.mesh = mesh
+	shell.position.y = 0.35
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = Color(0.78, 0.035, 0.025)
 	paint.metallic = 0.72
@@ -611,7 +620,7 @@ func _build_car() -> void:
 	glass.albedo_color = Color(0.08, 0.12, 0.16)
 	cabin_mesh.material = glass
 	cabin.mesh = cabin_mesh
-	cabin.position = Vector3(0, 0.58, -0.15)
+	cabin.position = Vector3(0, 0.93, -0.15)
 	car.add_child(cabin)
 	# GTI tarzı sportif hatchback dış tasarım detayları.
 	_make_cockpit_box(car, "GTI_Tavan", Vector3(0, 1.02, -0.12), Vector3(1.48, 0.10, 1.42), Color(0.72, 0.025, 0.018))
@@ -1035,9 +1044,9 @@ func _build_ui() -> void:
 	gear_shifter.anchor_right = 1.0
 	gear_shifter.anchor_top = 1.0
 	gear_shifter.anchor_bottom = 1.0
-	gear_shifter.offset_left = -112
-	gear_shifter.offset_right = -6
-	gear_shifter.offset_top = -338
+	gear_shifter.offset_left = -142
+	gear_shifter.offset_right = -8
+	gear_shifter.offset_top = -372
 	gear_shifter.offset_bottom = -140
 	gear_shifter.set_options(["1", "2", "3", "4", "5", "6", "R"] if manual_mode else ["D", "R", "N", "P"], "1" if manual_mode else "D")
 	gear_shifter.gear_changed.connect(_on_gear_selected)
